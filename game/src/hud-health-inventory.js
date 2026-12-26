@@ -1,4 +1,5 @@
-// hud-health-inventory.js — HP plate (788,16,220,84) numerals >=32px +
+// hud-health-inventory.js — slim HP plate + named hotbar + caption +
+// ledger; HP numerals >=32px +
 // 8-segment bar whose missing segments match the numbers; inventory
 // (744,548) 4 tiles 60x60 icons only, newest gear amber glow + raised rim,
 // scrap count with the same gear icon as floor loot labels.
@@ -6,7 +7,7 @@ import { roundRect } from './bell-counter.js';
 import { drawScrapIcon, drawBellIcon } from './door-choice.js';
 
 export function drawHealthPlate(ctx, state) {
-  const x = 788, y = 16, w = 220, h = 84, hero = state.hero;
+  const x = 788, y = 12, w = 220, h = 66, hero = state.hero;
   ctx.save();
   ctx.fillStyle = 'rgba(8,12,28,0.92)';
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
@@ -19,16 +20,16 @@ export function drawHealthPlate(ctx, state) {
   ctx.bezierCurveTo(x + 46, y + 6, x + 54, y + 24, x + 30, y + 42);
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 34px system-ui, sans-serif';
+  ctx.font = '900 32px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('HP ' + Math.ceil(hero.hp) + '/' + hero.maxHp, x + 58, y + 27);
+  ctx.fillText('HP ' + Math.ceil(hero.hp) + '/' + hero.maxHp, x + 58, y + 22);
   // 8-segment bar; filled segments = ceil(hp/max*8), last one red when critical
   const segs = 8, filled = Math.ceil(hero.hp / hero.maxHp * segs);
   for (let i = 0; i < segs; i++) {
     const sx = x + 16 + i * 24;
     ctx.fillStyle = i < filled ? (hero.hp / hero.maxHp <= 0.25 ? '#ff5f4d' : '#7ee08a') : '#1c2947';
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
-    roundRect(ctx, sx, y + 54, 20, 16, 4); ctx.fill(); ctx.stroke();
+    roundRect(ctx, sx, y + 42, 20, 15, 4); ctx.fill(); ctx.stroke();
   }
   ctx.restore();
 }
@@ -76,79 +77,82 @@ const ICON_DRAW = {
     ctx.closePath(); ctx.fill(); },
 };
 
-export function drawInventory(ctx, state) {
-  const x = 744, y = 512;
+// Slim named hotbar along the foot: 4 gear slots (icon + name + priced
+// tag, swing gear highlighted as ACTIVE) plus the scrap purse chip whose
+// price buys silence. One strip replaces the old gear plate + tile grid,
+// so the room, not panels, fills the frame.
+export function drawHotbar(ctx, state) {
+  const y = 518, h = 58, slotW = 150, gap = 5, chipW = 142;
+  const totalW = chipW + gap + 4 * slotW + 3 * gap;
+  const x = 218; // caption owns the bottom-left floor
   ctx.save();
-  for (let i = 0; i < 4; i++) {
-    const tx = x + i * 66, newest = i === state.inventory.length - 1 && state.inventory.length > 0;
-    const item = state.inventory[i];
-    ctx.fillStyle = 'rgba(8,12,28,0.92)';
-    ctx.strokeStyle = newest ? '#ffb340' : 'rgba(184,241,232,0.5)';
-    ctx.lineWidth = newest ? 4 : 2;
-    roundRect(ctx, tx, y - (newest ? 5 : 0), 60, 60, 11); ctx.fill(); ctx.stroke();
-    if (newest) {
-      ctx.strokeStyle = 'rgba(255,179,64,0.45)'; ctx.lineWidth = 8;
-      roundRect(ctx, tx - 3, y - 8, 66, 66, 13); ctx.stroke();
-    }
-    if (item && ICON_DRAW[item.icon]) ICON_DRAW[item.icon](ctx, tx + 30, y + 30 - (newest ? 5 : 0));
-    else if (!item) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(tx + 30, y + 30, 13, 0, 7); ctx.stroke();
-    }
-  }
-  // scrap purse above the tiles: count + what silence costs, priced
+  // scrap purse chip: count + what silence costs, priced
   ctx.fillStyle = 'rgba(8,12,28,0.92)';
   ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.5;
-  roundRect(ctx, x - 44, y - 46, 308, 40, 11); ctx.fill(); ctx.stroke();
-  drawScrapIcon(ctx, x - 20, y - 26, 0.9, '#ffd94d');
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 23px system-ui, sans-serif';
+  roundRect(ctx, x, y, chipW, h, 12); ctx.fill(); ctx.stroke();
+  drawScrapIcon(ctx, x + 22, y + 29, 0.95, '#ffd94d');
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(state.scraps + ' SCRAPS', x, y - 25);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 18px system-ui, sans-serif';
+  ctx.fillText(state.scraps + ' SCRAPS', x + 42, y + 20);
   ctx.fillStyle = '#b8f1e8';
-  ctx.font = '800 18px system-ui, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText('-1 RING: 12', x + 252, y - 25);
+  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillText('-1 RING: 12', x + 42, y + 42);
+  for (let i = 0; i < 4; i++) {
+    const tx = x + chipW + gap + i * (slotW + gap);
+    const item = state.inventory[i];
+    const active = !!(item && item.swing);
+    ctx.fillStyle = active ? 'rgba(58,36,3,0.95)' : 'rgba(8,12,28,0.92)';
+    ctx.strokeStyle = active ? '#ffb340' : 'rgba(184,241,232,0.45)';
+    ctx.lineWidth = active ? 3.5 : 2;
+    roundRect(ctx, tx, y, slotW, h, 12); ctx.fill(); ctx.stroke();
+    if (item && ICON_DRAW[item.icon]) {
+      ctx.save(); ctx.translate(tx + 27, y + 29); ctx.scale(0.92, 0.92);
+      ICON_DRAW[item.icon](ctx, 0, 0); ctx.restore();
+      ctx.fillStyle = active ? '#ffdf9e' : '#ffffff';
+      ctx.font = '900 15px system-ui, sans-serif';
+      ctx.fillText(item.name, tx + 47, y + 20);
+      ctx.fillStyle = '#b8f1e8';
+      ctx.font = '800 13px system-ui, sans-serif';
+      ctx.fillText(active ? '★ ' + (item.tag || '') : (item.tag || item.blurb), tx + 47, y + 42);
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(tx + 27, y + 29, 12, 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '800 14px system-ui, sans-serif';
+      ctx.fillText('empty slot', tx + 47, y + 29);
+    }
+  }
   ctx.restore();
 }
 
-// Named gear worn/held, plate tied to the hero by a leader line: swing
-// gear first (it is in his hand), then worn pieces, name + priced effect.
-export function drawGearPlate(ctx, state) {
-  const x = 376, y = 486, w = 312, h = 92;
-  const swing = state.inventory.filter(r => r.swing);
-  const worn = state.inventory.filter(r => !r.swing).reverse();
-  const gear = [...swing, ...worn].slice(0, 3);
+// One-line mechanic caption, bottom-left over the floor (not a panel):
+// the whole game in a sentence a still can carry.
+export function drawCaption(ctx) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,179,64,0.75)'; ctx.lineWidth = 2.5;
-  ctx.setLineDash([6, 6]);
-  ctx.beginPath();
-  ctx.moveTo(Math.max(x + 30, Math.min(x + w - 30, state.hero.x)), y);
-  ctx.lineTo(state.hero.x, state.hero.y + 46);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(5,8,20,0.72)';
+  roundRect(ctx, 14, 528, 196, 48, 10); ctx.fill();
+  ctx.fillStyle = '#ffdf9e';
+  ctx.font = 'italic 800 16px system-ui, sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('Every ring you take', 24, 543);
+  ctx.fillText('wakes the Warden.', 24, 563);
+  ctx.restore();
+}
+
+// Room-cleared ledger chip (boss/escape proof), under the HP plate.
+export function drawLedger(ctx, state) {
+  if (!state.ledger) return;
+  ctx.save();
+  ctx.font = '900 19px system-ui, sans-serif';
+  const w = ctx.measureText(state.ledger).width + 36;
+  const x = 16, y = 142;
   ctx.fillStyle = 'rgba(8,12,28,0.94)';
-  ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
-  roundRect(ctx, x, y, w, h, 13); ctx.fill(); ctx.stroke();
-  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  if (!gear.length) {
-    ctx.fillStyle = '#b8f1e8';
-    ctx.font = '800 19px system-ui, sans-serif';
-    ctx.fillText('NO GEAR YET', x + 18, y + 30);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('loud door pays relics', x + 18, y + 60);
-  }
-  gear.forEach((item, i) => {
-    const ly = y + 18 + i * 28;
-    if (ICON_DRAW[item.icon]) ICON_DRAW[item.icon](ctx, x + 26, ly);
-    ctx.fillStyle = item.swing ? '#ffdf9e' : '#ffffff';
-    ctx.font = '900 20px system-ui, sans-serif';
-    ctx.fillText(item.name, x + 52, ly);
-    const nw = ctx.measureText(item.name).width;
-    ctx.fillStyle = '#b8f1e8';
-    ctx.font = '800 18px system-ui, sans-serif';
-    ctx.fillText(item.tag || item.blurb, x + 60 + nw, ly);
-  });
+  ctx.strokeStyle = '#7ee08a'; ctx.lineWidth = 2.5;
+  roundRect(ctx, x, y, w, 40, 11); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d9ffd9';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(state.ledger, x + w / 2, y + 21);
   ctx.restore();
 }
 
@@ -161,9 +165,9 @@ export function drawScaleStrip(ctx) {
   ctx.fillRect(0, y, 1024, h);
   ctx.fillStyle = '#ffb340';
   ctx.fillRect(0, y, 1024, 4);
-  const parts = [['3', ' FLOORS  \u00b7  '], ['36', ' ROOMS  \u00b7  '],
-                 ['18', ' RELICS  \u00b7  '], ['5', ' FOES + '], ['WARDEN', '']];
-  ctx.font = '900 33px system-ui, sans-serif';
+  const parts = [['3', ' FLOORS · '], ['36', ' ROOMS · '], ['18', ' RELICS · '],
+                 ['3', ' SWING-REWRITES · '], ['5', ' FOES + '], ['WARDEN', '']];
+  ctx.font = '900 25px system-ui, sans-serif';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   let total = 0;
   for (const [n, t] of parts) total += ctx.measureText(n + t).width;

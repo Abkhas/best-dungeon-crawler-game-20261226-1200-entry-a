@@ -9,6 +9,7 @@ export function drawMonsters(ctx, state, time) {
     if (m.hp <= 0) continue;
     ctx.save();
     ctx.translate(m.x, m.y + Math.sin(time * 5 + m.phase) * 3);
+    ctx.scale(1.22, 1.22); // polish3: monsters read as actors, not blobs
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.92, m.kind.r * 0.95, 11, 0, 0, 7); ctx.fill();
     const body = m.flash > 0.35 ? '#ffffff' : m.slow > 0 ? '#bfe9ff' : m.kind.color;
@@ -26,7 +27,7 @@ export function drawMonsters(ctx, state, time) {
 
 function drawHpPips(ctx, m) {
   const pips = 5, filled = Math.max(1, Math.ceil(m.hp / m.maxHp * pips));
-  const w = pips * 15, x = m.x - w / 2, y = m.y + m.kind.r + 12;
+  const w = pips * 15, x = m.x - w / 2, y = m.y + m.kind.r * 1.22 + 14;
   ctx.save();
   for (let i = 0; i < pips; i++) {
     ctx.fillStyle = i < filled ? '#7ee08a' : 'rgba(20,33,61,0.9)';

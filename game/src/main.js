@@ -12,10 +12,10 @@ import { updateHero, swingAttack, drawHero } from './hero-combat.js';
 import { drawRoom, drawDarkness, LOUD_DOOR, QUIET_DOOR } from './render-room.js';
 import { drawMonsters } from './monsters-drawn-in-code.js';
 import { drawMinimap } from './minimap-explored.js';
-import { drawHealthPlate, drawInventory, drawGearPlate, drawScaleStrip } from './hud-health-inventory.js';
-import { drawLoot, updateLoot, dropLoot, HEAL_COST_SCRAPS } from './loot-drops.js';
+import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip } from './hud-health-inventory.js';
+import { drawLoot, drawLootLabels, updateLoot, dropLoot, HEAL_COST_SCRAPS } from './loot-drops.js';
 import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle } from './hit-feedback.js';
-import { wakeWarden, updateWarden, drawWarden } from './warden-wakes.js';
+import { wakeWarden, updateWarden, drawWarden, drawSlamTelegraph, drawWardenHp } from './warden-wakes.js';
 import { sfx, toggleMute } from './sound-synth.js';
 import { seedFromUrl, shotFromUrl, saveBest } from './save-run.js';
 import { priceQuietDoor, priceLoudDoor, drawDoorTag, SILENCE_COST_SCRAPS } from './door-choice.js';
@@ -34,7 +34,7 @@ function newState(seed) {
     nextRelic: relicForRoom(1, 0, seed), warden: null, shockwave: null,
     over: false, won: false, deathCause: '', started: false, paused: false,
     shake: 0, bellFlash: 0, pickupFlash: 0, wakeBanner: 0, wokeAt: -99,
-    shotMode: SHOT, message: '', messageT: 0, swingFx: null, pendingRelic: null,
+    shotMode: SHOT, message: '', messageT: 0, swingFx: null, pendingRelic: null, ledger: null,
   };
   enterRoom(state, 0, true);
   return state;
@@ -50,7 +50,7 @@ function enterRoom(state, index, first) {
   state.bolts = [];
   state.nextRelic = relicForRoom(state.floor, index, state.seed);
   if (!first) {
-    dropLoot(state, 520 + rnd() * 160, 430 + rnd() * 80, 'scrap', 3);
+    dropLoot(state, 520 + rnd() * 160, 430 + rnd() * 80, 'scrap', 5);
     if (rnd() < 0.55) dropLoot(state, 340 + rnd() * 140, 300 + rnd() * 160, 'heart');
   }
   if (state.inventory.some(r => r.regen)) {
@@ -122,91 +122,99 @@ function poseShot(state, shot) {
   const loot = (x, y, kind, amount, relic) =>
     ({ x, y, kind, amount: amount || 1, relic, bob: x * 0.02, vx: 0, vy: 0 });
   if (shot === 'cover') {
+    // COVER: floor 2 mid-fight, BELL 7/9 (2 rings to wake), loot + priced
+    // doors in-world, Warden looming with slam telegraph on the hero.
     state.floor = 2; state.rooms = generateFloor(2, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
     state.bell = 7; state.scraps = 17;
-    state.hero.x = 430; state.hero.y = 382; state.hero.hp = 62; state.hero.swingT = 0.15;
+    state.hero.x = 408; state.hero.y = 392; state.hero.hp = 62; state.hero.swingT = 0.15;
     state.hero.walkPhase = 2.1;
-    state.aim = { x: 648, y: 332 };
-    state.hero.aimAngle = Math.atan2(332 - 364, 648 - 430);
+    state.aim = { x: 640, y: 320 };
+    state.hero.aimAngle = Math.atan2(320 - 374, 640 - 408);
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [
-      M(0, 584, 312, 0.4, 0.8),      // swarm, hit, intent !
-      M(3, 624, 466, 0.65, 0.9),     // lunger, intent >>
-      M(2, 176, 356, 0.8, 0.4),      // brute west, wide silhouette
-      M(1, 306, 288, 1, 0.85),       // caster charging, star
-      M(4, 318, 466, 0.9, 0.2),      // stalker flanking close
+      M(0, 590, 300, 0.4, 0.8),      // swarm, hit, intent !
+      M(3, 612, 452, 0.65, 0.9),     // lunger, intent >>
+      M(2, 182, 296, 0.8, 0.4),      // brute west, wide silhouette
+      M(1, 302, 258, 1, 0.85),       // caster charging, star
+      M(4, 338, 472, 0.9, 0.2),      // stalker flanking close
     ];
     state.monsters[0].slow = 1.2; state.monsters[0].flash = 0.3;
     state.monsters[1].slow = 0.8;
-    // cover loot: scrap + heart only, both clear of sprites (relic label
-    // duplicated the loud-door tag and stacked under the bell prop)
-    state.loot = [];
+    // loot IN the room: scrap pile + relic pedestal, priced where it lies
+    state.loot = [loot(500, 510, 'scrap', 5),
+                  loot(788, 486, 'relic', 1, relicById('frost-bell'))];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 584, y: 290, t: 0.22, dur: 0.3 },
-      { kind: 'star', x: 608, y: 444, t: 0.18, dur: 0.3 },
-      { kind: 'dmg', x: 648, y: 258, text: '18', crit: false, t: 0.7, dur: 0.85 },
-      { kind: 'dmg', x: 656, y: 432, text: '28', crit: true, t: 0.62, dur: 0.85 },
+      { kind: 'star', x: 590, y: 278, t: 0.22, dur: 0.3 },
+      { kind: 'star', x: 596, y: 430, t: 0.18, dur: 0.3 },
+      { kind: 'dmg', x: 652, y: 246, text: '18', crit: false, t: 0.7, dur: 0.85 },
+      { kind: 'dmg', x: 640, y: 404, text: '28', crit: true, t: 0.62, dur: 0.85 },
     ];
   } else if (shot === 'door') {
+    // SMALL 1 proof: floor 1 quiet room, first relic choice, BELL 2/9.
     state.floor = 1; state.rooms = generateFloor(1, state.seed);
     state.roomIndex = 2; state.explored = new Set([0, 1, 2]);
-    state.bell = 5; state.scraps = 9;
+    state.bell = 2; state.scraps = 9;
     state.hero.x = 452; state.hero.y = 404; state.hero.hp = 74; state.hero.swingT = 0.16;
     state.hero.walkPhase = 1.2;
     state.aim = { x: 610, y: 356 };
     state.hero.aimAngle = Math.atan2(356 - 386, 610 - 452);
-    state.inventory = ['scrap-purse', 'quiet-shoes', 'ember-hammer'].map(relicById);
+    state.inventory = ['scrap-purse', 'quiet-shoes'].map(relicById);
     state.nextRelic = relicById('ember-hammer');
-    state.monsters = [M(0, 586, 348, 0.55, 0.7), M(1, 306, 300, 1, 0.6), M(3, 648, 492, 0.9, 0.85)];
+    state.monsters = [M(0, 600, 338, 0.55, 0.7), M(1, 310, 288, 1, 0.6)];
     state.monsters[0].flash = 0.9;
-    state.loot = [loot(566, 458, 'scrap', 3), loot(322, 472, 'heart')];
+    state.loot = [loot(660, 464, 'relic', 1, relicById('ember-hammer')),
+                  loot(336, 486, 'scrap', 4), loot(552, 478, 'heart')];
     state.swingFx = { shape: 'arc', angle: state.hero.aimAngle, arc: 2.5, reach: 185, color: '#ff9a3c', t: 0.16, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 586, y: 338, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 586, y: 292, text: '24', crit: false, t: 0.7, dur: 0.85 },
+      { kind: 'star', x: 600, y: 328, t: 0.22, dur: 0.3 },
+      { kind: 'dmg', x: 600, y: 282, text: '24', crit: false, t: 0.7, dur: 0.85 },
     ];
   } else if (shot === 'frost') {
-    state.floor = 2; state.rooms = generateFloor(2, state.seed);
+    // SMALL 2 proof: floor 3, swing-rewrite firing (FROST BELL freeze cone
+    // on a brute), HP low, BELL 8/9 — one ring from waking.
+    state.floor = 3; state.rooms = generateFloor(3, state.seed);
     state.roomIndex = 7; state.explored = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
-    state.bell = 7; state.scraps = 21;
-    state.hero.x = 386; state.hero.y = 368; state.hero.hp = 48; state.hero.swingT = 0.14;
+    state.bell = 8; state.scraps = 21;
+    state.hero.x = 386; state.hero.y = 378; state.hero.hp = 31; state.hero.swingT = 0.14;
     state.hero.walkPhase = 3.4;
-    state.aim = { x: 592, y: 306 };
-    state.hero.aimAngle = Math.atan2(306 - 350, 592 - 386);
+    state.aim = { x: 612, y: 330 };
+    state.hero.aimAngle = Math.atan2(330 - 360, 612 - 386);
     state.inventory = ['lantern-oil', 'iron-heart', 'scrap-purse', 'frost-bell'].map(relicById);
-    state.nextRelic = relicById('frost-bell');
-    state.monsters = [M(2, 612, 352, 0.45, 0.7), M(0, 540, 452, 0.4, 0.8),
-                      M(1, 280, 292, 0.85, 0.9), M(4, 714, 490, 0.9, 0.3)];
+    state.nextRelic = relicById('second-bell');
+    state.monsters = [M(2, 612, 352, 0.45, 0.7), M(0, 536, 462, 0.4, 0.8),
+                      M(1, 280, 288, 0.85, 0.9), M(4, 722, 486, 0.9, 0.3)];
     state.monsters[0].slow = 1.4; state.monsters[0].flash = 0.3;
     state.monsters[1].slow = 1.0;
-    state.loot = [loot(428, 470, 'relic', 1, relicById('frost-bell')),
-                  loot(596, 540, 'scrap', 3), loot(300, 512, 'heart')];
-    state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.15, dur: 0.26 };
+    state.loot = [loot(462, 492, 'scrap', 5), loot(196, 486, 'heart')];
+    state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 250, color: '#aee9ff', t: 0.15, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 612, y: 340, t: 0.22, dur: 0.3 },
       { kind: 'dmg', x: 612, y: 272, text: '18', crit: false, t: 0.7, dur: 0.85 },
-      { kind: 'dmg', x: 540, y: 400, text: '28', crit: true, t: 0.6, dur: 0.85 },
+      { kind: 'dmg', x: 536, y: 408, text: '28', crit: true, t: 0.6, dur: 0.85 },
     ];
   } else if (shot === 'warden') {
+    // SMALL 3 proof: WARDEN WAKES boss fight — awake Warden with HP bar,
+    // slam telegraph on the hero, floor-cleared ledger, escape stair lit.
     state.floor = 3; state.rooms = generateFloor(3, state.seed);
     state.roomIndex = 11; state.explored = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    state.bell = 9; state.scraps = 14;
-    state.hero.x = 500; state.hero.y = 452; state.hero.hp = 18; state.hero.swingT = 0.18;
+    state.bell = 9; state.scraps = 31;
+    state.hero.x = 470; state.hero.y = 446; state.hero.hp = 18; state.hero.swingT = 0.18;
     state.hero.walkPhase = 4.2;
-    state.aim = { x: 712, y: 352 };
-    state.hero.aimAngle = Math.atan2(352 - 434, 712 - 500);
+    state.aim = { x: 740, y: 330 };
+    state.hero.aimAngle = Math.atan2(330 - 428, 740 - 470);
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('second-bell');
-    state.warden = { x: 788, y: 288, r: 62, hp: 320, speed: 86, awake: true, enterT: 1 };
-    state.shockwave = { x: 596, y: 205, r: 300, t: 0.62 };
-    state.wakeBanner = 2;
-    state.monsters = [M(0, 356, 340, 0.7, 0.8), M(3, 660, 522, 0.8, 0.9), M(1, 268, 452, 0.9, 0.7)];
-    state.loot = [loot(706, 548, 'heart'), loot(318, 540, 'scrap', 3)];
-    state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.13, dur: 0.26 };
-    state.fx = [{ kind: 'dmg', x: 712, y: 300, text: '18', crit: false, t: 0.7, dur: 0.85 }];
+    state.warden = { x: 752, y: 332, r: 62, hp: 214, speed: 86, awake: true, enterT: 1 };
+    state.shockwave = { x: 596, y: 205, r: 330, t: 0.5 };
+    state.wakeBanner = 0; // plate already reads WARDEN AWAKE!
+    state.ledger = 'FLOOR CLEARED · +17 SCRAPS';
+    state.monsters = [M(0, 336, 332, 0.7, 0.8), M(1, 306, 456, 0.9, 0.7)];
+    state.loot = [loot(636, 496, 'heart'), loot(932, 500, 'scrap', 5)];
+    state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 250, color: '#aee9ff', t: 0.13, dur: 0.26 };
+    state.fx = [{ kind: 'dmg', x: 736, y: 262, text: '18', crit: false, t: 0.7, dur: 0.85 }];
   }
   return state;
 }
@@ -244,8 +252,8 @@ canvas.addEventListener('mousedown', e => {
   const r = canvas.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width * 1024;
   const y = (e.clientY - r.top) / r.height * 640;
-  if (x > LOUD_DOOR.x - 220 && x < 1024 && y > 390 && y < 480) return openDoor(state, 'loud');
-  if (x > 130 && x < 360 && y > 490 && y < 575) return openDoor(state, 'quiet');
+  if (x > LOUD_DOOR.x - 40 && y > LOUD_DOOR.y && y < LOUD_DOOR.y + LOUD_DOOR.h) return openDoor(state, 'loud');
+  if (x < QUIET_DOOR.x + QUIET_DOOR.w + 40 && y > QUIET_DOOR.y && y < QUIET_DOOR.y + QUIET_DOOR.h) return openDoor(state, 'quiet');
   doSwing();
 });
 
@@ -333,6 +341,7 @@ function draw() {
     ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
   }
   drawRoom(ctx, state, time);
+  drawSlamTelegraph(ctx, state, time);
   drawWarden(ctx, state, time);
   drawLoot(ctx, state, time);
   drawMonsters(ctx, state, time);
@@ -347,17 +356,21 @@ function draw() {
   drawImpactStars(ctx, state);
   drawDarkness(ctx, state, time);
   drawDamageNumbers(ctx, state);
+  drawLootLabels(ctx, state, time);
   // priced door tags above the darkness: the decision always pops
-  drawDoorTag(ctx, 692, 396, priceLoudDoor(state.nextRelic),
-    Math.hypot(state.hero.x - 967, state.hero.y - 375) < 150);
-  drawDoorTag(ctx, 140, 510, priceQuietDoor(state.floor),
-    Math.hypot(state.hero.x - 97, state.hero.y - 518) < 150);
+  // tags sit over their doors: the priced choice where it acts
+  drawDoorTag(ctx, 726, 214, priceLoudDoor(state.nextRelic),
+    Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170);
+  drawDoorTag(ctx, 14, 366, priceQuietDoor(state.floor),
+    Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170);
   // HUD plates above darkness, same anchors every shot
   drawMinimap(ctx, state, time);
   drawBellCounter(ctx, state);
   drawHealthPlate(ctx, state);
-  drawGearPlate(ctx, state);
-  drawInventory(ctx, state);
+  drawWardenHp(ctx, state);
+  drawLedger(ctx, state);
+  drawCaption(ctx);
+  drawHotbar(ctx, state);
   drawScaleStrip(ctx);
   drawAimReticle(ctx, state);
   if (state.wakeBanner > 0) {

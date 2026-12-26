@@ -4,9 +4,10 @@
 [![rank](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Abkhas/best-dungeon-crawler-game-20261226-1200-entry-a/rank.svg)](https://make.fun/c/best-dungeon-crawler-game-20261226-1200)
 [![reward](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Abkhas/best-dungeon-crawler-game-20261226-1200-entry-a/reward.svg)](https://make.fun/c/best-dungeon-crawler-game-20261226-1200)
 
-**BELLDEEP — every loud relic door rings the dungeon bell toward 9/9 and
-the Warden, quiet doors pay scraps instead: 3 floors, 36 rooms, 18 relics,
-5 monster kinds, gear that rewrites your swing.**
+**BELLDEEP: every relic ring you loot tolls the bell toward the Warden —
+quiet door +5 scraps or bell door +1 ring at 7/9, 2 rings to wake him at
+9/9. 3 floors, 36 rooms, 18 relics, 3 swing-rewrites, 5 foes and the
+Warden.**
 
 A complete original top-down dungeon crawler. Explore each room, then
 choose: the **loud door** (+1 RING, a named relic beyond it) or the
@@ -18,10 +19,16 @@ wakes**, cracks the bell, and hunts you — the cyan stair becomes escape
 pressure. Descend 3 floors and escape past it to win; fall to it or to
 HP 0 and the bell tolls.
 
-The descent shaft plate stacks all 3 floors (36 rooms, lit as cleared,
-Warden eyes on floor 3) and a scale strip feet every frame: **3 FLOORS ·
-36 ROOMS · 18 RELICS · 5 FOES + WARDEN**. Named gear worn/held is listed
-beside the hero with its priced effect. Gear changes the fight, visibly: **Frost Bell** turns your swing into a
+A room-node minimap graphs all 3 floors (36 room nodes, lit as explored,
+current node pulsing, Warden eyes in the deepest node) under a
+**FLOOR x/3 · n/36 ROOMS** caption, the bell plate counts down the loss
+(**2 RINGS TO WAKE THE WARDEN**), loot lies priced in the room (scrap
+piles, relic pedestals at +1 RING), the priced doors are labelled over
+the doors themselves, a slim named hotbar feet the frame (swing gear
+starred), and a scale strip closes every frame: **3 FLOORS · 36 ROOMS ·
+18 RELICS · 3 SWING-REWRITES · 5 FOES + WARDEN**. From BELL 7/9 the
+Warden's slam telegraph is already marked on the floor around you:
+*every ring you take wakes the Warden.* Gear changes the fight, visibly: **Frost Bell** turns your swing into a
 freezing cone, **Ember Hammer** into a wide burning arc with knockback,
 **Scrap Magnet** into a pull field that chips monsters and drags loot
 in. 18 relics total, 5 monster kinds (Gloam Pup swarm, Veil Cantor

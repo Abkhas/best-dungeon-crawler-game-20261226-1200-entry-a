@@ -18,11 +18,11 @@ export function generateFloor(floor, seed) {
       floor, index: i,
       gridX: i % 4, gridY: Math.floor(i / 4),
       monsterCount: Math.min(3 + floor + Math.floor(i / 3), 8),
-      torchRadius: 290 - floor * 28,               // thinner light deeper
+      torchRadius: 330 - floor * 28,               // thinner light deeper
       hpScale: 1 + (floor - 1) * 0.45 + i * 0.03,  // tougher deeper
       loudRich: rnd() < 0.35 + floor * 0.15,
       hasStair: i === ROOMS_PER_FLOOR - 1,
-      tint: ['#1b2a4a', '#16263f', '#101d33'][floor - 1],
+      tint: ['#2a4066', '#24365c', '#1d2c4c'][floor - 1],
       rubbleSeed: Math.floor(rnd() * 1e9),
     });
   }

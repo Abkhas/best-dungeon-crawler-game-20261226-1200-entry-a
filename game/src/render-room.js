@@ -7,20 +7,20 @@ import { seededRandom } from './floor-rooms.js';
 import { drawDoorTag, priceLoudDoor, priceQuietDoor, drawBellIcon } from './door-choice.js';
 import { roundRect } from './bell-counter.js';
 
-export const LOUD_DOOR = { x: 928, y: 300, w: 78, h: 150 };
-export const QUIET_DOOR = { x: 58, y: 452, w: 78, h: 132 };
-export const ARCH = { x: 688, y: 128, w: 168, h: 196 };
+export const LOUD_DOOR = { x: 884, y: 286, w: 104, h: 176 };
+export const QUIET_DOOR = { x: 36, y: 438, w: 104, h: 150 };
+export const ARCH = { x: 664, y: 112, w: 176, h: 212 };
 
 export function drawRoom(ctx, state, time) {
   const room = state.rooms[state.roomIndex];
   const rnd = seededRandom(room.rubbleSeed);
   // floor tiles
-  ctx.fillStyle = '#0d1730'; ctx.fillRect(0, 0, 1024, 640);
-  const tile = 76;
+  ctx.fillStyle = '#14213d'; ctx.fillRect(0, 0, 1024, 640);
+  const tile = 92;
   for (let ty = 0; ty < 9; ty++) for (let tx = 0; tx < 14; tx++) {
     const x = tx * tile - 10, y = ty * tile - 6;
     const v = rnd();
-    ctx.fillStyle = v > 0.72 ? '#22355c' : v > 0.4 ? room.tint : '#182747';
+    ctx.fillStyle = v > 0.72 ? '#31497a' : v > 0.4 ? room.tint : '#1f3052';
     ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
     ctx.strokeStyle = 'rgba(5,8,20,0.75)'; ctx.lineWidth = 3;
     ctx.strokeRect(x + 2, y + 2, tile - 4, tile - 4);
@@ -49,7 +49,7 @@ export function drawRoom(ctx, state, time) {
 
   // depth falloff: far floor sinks dark, near floor catches warm light
   const depth = ctx.createLinearGradient(0, 120, 0, 640);
-  depth.addColorStop(0, 'rgba(3,5,14,0.5)');
+  depth.addColorStop(0, 'rgba(3,5,14,0.32)');
   depth.addColorStop(0.45, 'rgba(3,5,14,0)');
   depth.addColorStop(1, 'rgba(255,150,60,0.10)');
   ctx.fillStyle = depth; ctx.fillRect(0, 120, 1024, 520);
@@ -80,16 +80,16 @@ export function drawRoom(ctx, state, time) {
 // so the room reads as a space you look INTO, not a flat board.
 function drawForeground(ctx) {
   ctx.save();
-  for (const px of [0, 972]) {
-    const g = ctx.createLinearGradient(px, 0, px + 52, 0);
+  for (const px of [0, 994]) {
+    const g = ctx.createLinearGradient(px, 0, px + 30, 0);
     g.addColorStop(0, 'rgba(2,4,12,0.92)');
     g.addColorStop(1, 'rgba(2,4,12,0.55)');
     ctx.fillStyle = g;
-    ctx.fillRect(px, 360, 52, 280);
-    ctx.fillRect(px - 4, 348, 60, 26);          // capital
+    ctx.fillRect(px, 360, 30, 280);
+    ctx.fillRect(px - 4, 348, 38, 26);          // capital
     ctx.strokeStyle = 'rgba(255,179,64,0.4)'; ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(px === 0 ? 52 : 972, 374); ctx.lineTo(px === 0 ? 52 : 972, 640);
+    ctx.moveTo(px === 0 ? 30 : 994, 374); ctx.lineTo(px === 0 ? 30 : 994, 640);
     ctx.stroke();
   }
   // top arch shadow
@@ -104,19 +104,19 @@ function drawForeground(ctx) {
 function drawWalls(ctx, state, time) {
   // north wall band with stone blocks + banners
   const grad = ctx.createLinearGradient(0, 0, 0, 150);
-  grad.addColorStop(0, '#2b3d66'); grad.addColorStop(1, '#16233f');
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 132);
+  grad.addColorStop(0, '#36497a'); grad.addColorStop(1, '#1d2c4c');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 104);
   ctx.strokeStyle = 'rgba(5,8,20,0.8)'; ctx.lineWidth = 3;
-  for (let x = 0; x < 1024; x += 92) { ctx.strokeRect(x + 3, 6, 86, 56); ctx.strokeRect(x + 46, 66, 86, 56); }
-  ctx.fillStyle = '#0a1122'; ctx.fillRect(0, 128, 1024, 10);
-  ctx.fillStyle = 'rgba(255,179,64,0.35)'; ctx.fillRect(0, 126, 1024, 3);
+  for (let x = 0; x < 1024; x += 92) { ctx.strokeRect(x + 3, 6, 86, 44); ctx.strokeRect(x + 46, 54, 86, 44); }
+  ctx.fillStyle = '#0a1122'; ctx.fillRect(0, 100, 1024, 10);
+  ctx.fillStyle = 'rgba(255,179,64,0.35)'; ctx.fillRect(0, 98, 1024, 3);
   // side wall hints
   ctx.fillStyle = 'rgba(22,35,63,0.9)';
-  ctx.fillRect(0, 132, 44, 508); ctx.fillRect(980, 132, 44, 508);
+  ctx.fillRect(0, 104, 36, 536); ctx.fillRect(988, 104, 36, 536);
   ctx.strokeStyle = 'rgba(5,8,20,0.8)';
-  for (let y = 140; y < 640; y += 76) { ctx.strokeRect(4, y, 36, 68); ctx.strokeRect(984, y, 36, 68); }
+  for (let y = 112; y < 640; y += 76) { ctx.strokeRect(4, y, 28, 68); ctx.strokeRect(992, y, 28, 68); }
   // bell banners
-  for (const bx of [262, 560]) {
+  for (const bx of []) { // banners removed: plates own the top row
     ctx.fillStyle = '#5c2436';
     ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
     ctx.beginPath();
@@ -193,11 +193,11 @@ function drawArch(ctx, state) {
 
 function drawBellProp(ctx, state, time) {
   // giant hanging bell, centre-north, same 9 pips, cracked from 7/9
-  const cx = 596, top = 118, sway = Math.sin(time * 1.3) * (2 + state.bell);
+  const cx = 596, top = 152, sway = Math.sin(time * 1.3) * (2 + state.bell);
   ctx.save();
   ctx.strokeStyle = '#8a97b8'; ctx.lineWidth = 5;
   ctx.setLineDash([9, 7]);
-  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx + sway, top); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, 100); ctx.lineTo(cx + sway, top); ctx.stroke();
   ctx.setLineDash([]);
   ctx.translate(cx + sway, top);
   ctx.rotate(Math.sin(time * 1.3) * 0.02 * (1 + state.bell * 0.4));
@@ -326,7 +326,7 @@ export function drawDarkness(ctx, state, time) {
   ctx.beginPath();
   ctx.rect(0, 0, 1024, 640);
   ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7, true);
-  ctx.fillStyle = 'rgba(4,7,18,0.52)';
+  ctx.fillStyle = 'rgba(4,7,18,0.30)';
   ctx.fill('evenodd');
   // warm pool gradient over the lit area
   const grad = ctx.createRadialGradient(state.hero.x, state.hero.y - 10, 30, state.hero.x, state.hero.y - 10, lightR);
@@ -344,11 +344,11 @@ export function drawDarkness(ctx, state, time) {
   bellGlow.addColorStop(1, 'rgba(255,205,110,0)');
   ctx.fillStyle = bellGlow;
   ctx.beginPath(); ctx.arc(596, 205, 190, 0, 7); ctx.fill();
-  const archGlow = ctx.createRadialGradient(772, 225, 6, 772, 225, 165);
+  const archGlow = ctx.createRadialGradient(752, 218, 6, 752, 218, 185);
   archGlow.addColorStop(0, 'rgba(227,79,208,0.20)');
   archGlow.addColorStop(1, 'rgba(227,79,208,0)');
   ctx.fillStyle = archGlow;
-  ctx.beginPath(); ctx.arc(772, 225, 165, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(752, 218, 185, 0, 7); ctx.fill();
   for (const [tx, ty] of [[236, 156], [884, 156], [120, 318]]) {
     const tg = ctx.createRadialGradient(tx, ty, 4, tx, ty, 105);
     tg.addColorStop(0, 'rgba(255,170,80,0.30)');
@@ -359,7 +359,7 @@ export function drawDarkness(ctx, state, time) {
   // vignette: corners sink, centre holds
   const vig = ctx.createRadialGradient(512, 320, 300, 512, 320, 720);
   vig.addColorStop(0, 'rgba(2,4,12,0)');
-  vig.addColorStop(1, 'rgba(2,4,12,0.52)');
+  vig.addColorStop(1, 'rgba(2,4,12,0.36)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, 1024, 640);
   ctx.restore();
 }

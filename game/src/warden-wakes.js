@@ -33,9 +33,15 @@ export function updateWarden(state, dt) {
 // Silhouette behind/through the arch: dark hooded bulk, ember eyes,
 // bell-shaped crown. Before waking it looms as threat, not boss fight.
 export function drawWarden(ctx, state, time) {
-  const w = state.warden || { x: 772, y: 252, r: 62, awake: false, enterT: 0 };
-  const scale = w.awake ? 0.75 + w.enterT * 0.45 : 1;
+  const w = state.warden || { x: 752, y: 244, r: 62, awake: false, enterT: 0 };
+  const scale = w.awake ? 0.85 + w.enterT * 0.35 : 1.18;
   ctx.save();
+  // bell-glow halo: warm crown light against the cold arch shadow
+  const halo = ctx.createRadialGradient(w.x, w.y - 90 * scale, 8, w.x, w.y - 90 * scale, 190 * scale);
+  halo.addColorStop(0, w.awake ? 'rgba(255,190,90,0.42)' : 'rgba(255,190,90,0.26)');
+  halo.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(w.x, w.y - 90 * scale, 190 * scale, 0, 7); ctx.fill();
   ctx.translate(w.x, w.y + Math.sin(time * 1.6) * 4);
   ctx.scale(scale, scale);
   // shadow pool
@@ -43,10 +49,10 @@ export function drawWarden(ctx, state, time) {
   ctx.beginPath(); ctx.ellipse(0, 86, 66, 16, 0, 0, 7); ctx.fill();
   // cloak bulk
   const grad = ctx.createLinearGradient(0, -95, 0, 90);
-  grad.addColorStop(0, w.awake ? '#2a1638' : '#141b30');
+  grad.addColorStop(0, w.awake ? '#3a1e4c' : '#24365c');
   grad.addColorStop(1, '#070a18');
   ctx.fillStyle = grad;
-  ctx.strokeStyle = w.awake ? '#e34fd0' : 'rgba(184,241,232,0.4)';
+  ctx.strokeStyle = w.awake ? '#e34fd0' : 'rgba(227,79,208,0.75)';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(0, -98);
@@ -75,6 +81,21 @@ export function drawWarden(ctx, state, time) {
     ctx.fillStyle = '#fff3cf';
     ctx.beginPath(); ctx.arc(ex, -62, 2.4, 0, 7); ctx.fill();
   }
+  // one claw raised even asleep: half-risen, about to slam
+  if (!w.awake) {
+    ctx.strokeStyle = '#2c3f6e'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-52, -20);
+    ctx.quadraticCurveTo(-104, -64, -96, -118);
+    ctx.stroke();
+    ctx.strokeStyle = '#b8f1e8'; ctx.lineWidth = 4.5;
+    for (let c = -1; c <= 1; c++) {
+      ctx.beginPath();
+      ctx.moveTo(-96 + c * 10, -118);
+      ctx.lineTo(-102 + c * 15, -142);
+      ctx.stroke();
+    }
+  }
   // long arms with claws when awake
   if (w.awake) {
     ctx.strokeStyle = '#1c1130'; ctx.lineWidth = 17; ctx.lineCap = 'round';
@@ -99,11 +120,11 @@ export function drawWarden(ctx, state, time) {
     ctx.save();
     ctx.fillStyle = 'rgba(8,12,28,0.94)';
     ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(680, 334, 184, 38, 10); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(660, 332, 184, 38, 10); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffdf9e';
     ctx.font = '900 25px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('THE WARDEN', 772, 354);
+    ctx.fillText('THE WARDEN', 752, 352);
     ctx.restore();
   }
   if (state.shockwave) {
@@ -117,4 +138,47 @@ export function drawWarden(ctx, state, time) {
     ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.86, 0, 7); ctx.stroke();
     ctx.restore();
   }
+}
+
+// Slam telegraph: from BELL 7/9 the Warden's next slam is already marked
+// on the floor around the hero — dashed amber ring + shrinking inner ring,
+// so the loss clock has a shape in the room, not just a number on a plate.
+export function drawSlamTelegraph(ctx, state, time) {
+  if (!state.warden && state.bell < 7) return;
+  const { x, y } = state.hero;
+  ctx.save();
+  const pulse = 0.65 + Math.sin(time * 6) * 0.3;
+  ctx.strokeStyle = 'rgba(255,95,77,' + pulse + ')';
+  ctx.lineWidth = 6; ctx.setLineDash([16, 11]);
+  ctx.beginPath(); ctx.ellipse(x, y + 46, 120, 38, 0, 0, 7); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(255,179,64,' + pulse * 0.8 + ')';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.ellipse(x, y + 46, 74, 24, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,95,77,0.15)';
+  ctx.beginPath(); ctx.ellipse(x, y + 46, 120, 38, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// Boss HP bar over the awake Warden, named, so the boss small proves a
+// boss fight with a health pool — not another room with a bigger blob.
+export function drawWardenHp(ctx, state) {
+  const w = state.warden;
+  if (!w || !w.awake) return;
+  const bw = 260, x = Math.max(16, Math.min(1024 - bw - 16, w.x - bw / 2)), y = Math.max(104, w.y - 196);
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,12,28,0.94)';
+  ctx.strokeStyle = '#e34fd0'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(x, y, bw, 46, 11); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffb3ec';
+  ctx.font = '900 19px system-ui, sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('THE WARDEN', x + 14, y + 15);
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'right';
+  ctx.fillText(Math.ceil(w.hp) + '/320', x + bw - 14, y + 15);
+  ctx.fillStyle = '#2a1638';
+  ctx.beginPath(); ctx.roundRect(x + 12, y + 27, bw - 24, 11, 5); ctx.fill();
+  ctx.fillStyle = '#e34fd0';
+  ctx.beginPath(); ctx.roundRect(x + 12, y + 27, (bw - 24) * Math.max(0, w.hp / 320), 11, 5); ctx.fill();
+  ctx.restore();
 }
