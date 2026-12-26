@@ -12,26 +12,26 @@ export function priceLoudDoor(relic) {
   return { kind: 'loud', rings: 1, relic, label: '+1 RING', sub: relic.name };
 }
 export function priceQuietDoor(floor) {
-  return { kind: 'quiet', rings: 0, scraps: 3 + floor, label: 'QUIET +' + (3 + floor) + ' SCRAPS', sub: 'no ring' };
+  return { kind: 'quiet', rings: 0, scraps: 3 + floor, label: '+' + (3 + floor) + ' SCRAPS', sub: 'quiet · no ring' };
 }
 
 // Draw one priced arch label: small, ON the arch, price + next-door
 // preview in two short lines. No floating callout boxes (polish7).
 export function drawDoorTag(ctx, x, y, price, pulse, nextFoes) {
-  const w = 196, h = 46;
+  const w = 158, h = 42;
   ctx.save();
   ctx.fillStyle = 'rgba(8,10,24,0.88)';
   ctx.strokeStyle = price.kind === 'loud' ? 'rgba(255,179,64,0.95)' : 'rgba(143,216,200,0.9)';
   ctx.lineWidth = 2.5;
   roundRect(ctx, x, y, w, h, 10); ctx.fill(); ctx.stroke();
-  if (price.kind === 'loud') drawBellIcon(ctx, x + 22, y + 23, 0.9, '#ffb340');
-  else drawScrapIcon(ctx, x + 22, y + 23, 0.85, '#8fd8c8');
+  if (price.kind === 'loud') drawBellIcon(ctx, x + 22, y + 21, 0.85, '#ffb340');
+  else drawScrapIcon(ctx, x + 22, y + 21, 0.8, '#8fd8c8');
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff'; ctx.font = '900 17px system-ui, sans-serif';
-  ctx.fillText(price.label, x + 42, y + 15);
+  ctx.fillText(price.label, x + 42, y + 14);
   ctx.fillStyle = price.kind === 'loud' ? '#ffdf9e' : '#b8f1e8';
   ctx.font = '800 14px system-ui, sans-serif';
-  ctx.fillText(price.sub + (nextFoes ? ' · ' + nextFoes + ' foes' : ''), x + 42, y + 34);
+  ctx.fillText(price.sub, x + 42, y + 32);
   if (pulse) {
     ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2;
     roundRect(ctx, x - 3, y - 3, w + 6, h + 6, 12); ctx.stroke();

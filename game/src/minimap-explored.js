@@ -75,7 +75,7 @@ export function drawFloorMap(ctx, state, time) {
   if (!state.mapOpen) return;
   const B = state.rooms[state.roomIndex].biome;
   ctx.save();
-  ctx.fillStyle = 'rgba(8,10,22,0.78)'; ctx.fillRect(0, 0, 1024, 640);
+  ctx.fillStyle = 'rgba(24,32,58,0.62)'; ctx.fillRect(0, 0, 1024, 640);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffdf9e'; ctx.font = '900 34px system-ui, sans-serif';
   ctx.fillText('FLOOR ' + state.floor + '/' + FLOORS + ' — ' + FLOOR_NAMES[state.floor - 1], 512, 52);

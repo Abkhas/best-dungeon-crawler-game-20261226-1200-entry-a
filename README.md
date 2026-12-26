@@ -32,8 +32,9 @@ door. Every ring also **toll-freezes the room**: all living foes lock in ice
 shells with frost rings for a breath — power and safety bought with the
 Warden's waking. The **gear screen** (Tab) shows equipped relics with
 their effects, scrap and ring counts, and the floor-cleared choose-1
-upgrade cards. The room is a torchlit isometric space — textured diamond floor tiles
-with baked warm torch pools against cool shadow, warm brick north wall with extruded pillars,
+upgrade cards. The room is a torchlit isometric space — pale cream diamond floor tiles
+that stay light and readable, warm torch pools against frost-cyan shade,
+deep indigo north wall with extruded pillars, saturated foes on the pale floor,
 perspective side walls, two braziers with flame pools, and hooded statues
 whose ember eyes light ring by ring as toll cracks spread across the floor
 from under the bell. Combat freezes mid-swing: frost cone, crescent trail,
@@ -81,9 +82,12 @@ http://localhost:8080.
 `monsters-drawn-in-code`, `sound-synth`, `save-run`, `main`.
 
 All sprites, tiles and sounds are drawn/synthesised in code — no
-external assets. Palette: warm terracotta iso floor, amber `#ffb340`
-torchlight/pips/frames, bone-cyan `#b8f1e8` highlights, warm hero,
-cool gradient-shaded monsters. Pace: hero 235 px/s, swing 70ms windup / 130ms active /
+external assets. Palette: pale cream iso floor, deep indigo walls, amber `#ffb340`
+torchlight/pips/frames, frost-cyan light and highlights, warm hero,
+saturated gradient-shaded monsters. Cover text is budgeted hard: one crit
+in open space, the foe's name small below it, priced door pills on their
+arches, a one-line bell-debt pill, slim labelled action bar; the boss
+frame carries the ending card — escaped past the Warden at BELL 9/9. Pace: hero 235 px/s, swing 70ms windup / 130ms active /
 210ms recovery, dash 150ms with 220ms i-frames, hit-stun 180ms.
 
 MIT licensed. Original names, art and sounds throughout.

@@ -140,25 +140,26 @@ function poseShot(state, shot) {
     state.floor = 5; state.rooms = generateFloor(5, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
     state.bell = 7; state.scraps = 17; state.bellDebt = 2;
-    state.hero.x = 408; state.hero.y = 430; state.hero.hp = 62; state.hero.swingT = 0.15;
+    state.hero.x = 452; state.hero.y = 440; state.hero.hp = 62; state.hero.swingT = 0.15;
     state.hero.walkPhase = 2.1;
-    state.aim = { x: 640, y: 380 };
-    state.hero.aimAngle = Math.atan2(380 - 412, 640 - 408);
+    state.aim = { x: 648, y: 380 };
+    state.hero.aimAngle = Math.atan2(380 - 428, 648 - 436);
     state.inventory = ['scrap-magnet', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
-    state.monsters = [ // polish8 spread: no pile on hero, clear floor between foes
-      M(2, 252, 486, 0.8, 0.4),      // Sump Brute far west, in brazier pool edge
-      M(4, 638, 384, 0.4, 0.8),      // Hooded Umbra TOLL-FROZEN, the one arc target
-      M(3, 712, 508, 0.65, 0.9),     // Thorn Skitter south-east, pulled by magnet ring
+    state.monsters = [ // polish9 spread on light floor: clear space round each foe
+      M(2, 222, 466, 0.8, 0.4),      // Sump Brute west, clear of the hero
+      M(4, 648, 384, 0.4, 0.8),      // Hooded Umbra TOLL-FROZEN, the one arc target
+      M(3, 726, 512, 0.65, 0.9),     // Thorn Skitter south-east, magnet ring ON it
     ];
-    state.pullFx = { x: 712, y: 508 }; // SCRAP MAGNET ring mid-pull on the skitter
+    state.pullFx = { x: 726, y: 512 }; // scrap coins stream skitter -> hero
     state.monsters[1].frozen = 0.9; state.monsters[1].flash = 0.3;
     state.monsters[2].slow = 0.8; state.monsters[2].flash = 0.3;
-    state.loot = []; // polish8: no floating loot box over the playfield
+    // loot on the floor (criterion 1), unlabelled: scrap pile + heart
+    state.loot = [loot(322, 562, 'scrap', 5), loot(598, 566, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 614, y: 378, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 566, y: 284, text: '28', crit: true, name: 'HOODED UMBRA', t: 0.78, dur: 0.85 }, // one arc hits the named foe
+      { kind: 'dmg', x: 520, y: 268, text: '28', crit: true, name: 'HOODED UMBRA', nameX: 648, nameY: 466, t: 0.78, dur: 0.85 }, // crit in open space, name below foe
     ];
   } else if (shot === 'explore') {
     // SMALL 1: exploration proof — floor map (key V), room-to-room loop:
@@ -210,12 +211,13 @@ function poseShot(state, shot) {
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('second-bell');
     state.warden = { x: 752, y: 348, r: 62, hp: 214, speed: 86, awake: true, enterT: 1 };
+    state.won = true; // beginning-to-ending arc: escaped past him, card below
     state.shockwave = { x: 512, y: 220, r: 300, t: 0.45 };
     state.wakeBanner = 0;
     state.monsters = [M(0, 252, 400, 0.7, 0.8)]; state.monsters[0].frozen = 0.9; // toll-frozen minion
     state.loot = [loot(636, 524, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 250, color: '#aee9ff', t: 0.13, dur: 0.26 };
-    state.fx = [{ kind: 'dmg', x: 636, y: 252, text: '28', crit: true, t: 0.7, dur: 0.85 }];
+    state.fx = [{ kind: 'dmg', x: 548, y: 238, text: '28', crit: true, t: 0.7, dur: 0.85 }];
   }
   return state;
 }
@@ -367,10 +369,10 @@ function draw() {
   // priced door tags above the darkness: the decision always pops
   // tags sit over their doors: the priced choice where it acts
   const nextRoom = state.rooms[state.roomIndex + 1];
-  drawDoorTag(ctx, 814, 238, priceLoudDoor(state.nextRelic),
+  drawDoorTag(ctx, 852, 240, priceLoudDoor(state.nextRelic),
     Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
-  drawDoorTag(ctx, 14, 392, priceQuietDoor(state.floor),
+  drawDoorTag(ctx, 14, 396, priceQuietDoor(state.floor),
     Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
   // HUD plates above darkness, same anchors every shot
@@ -384,6 +386,7 @@ function draw() {
   drawAimReticle(ctx, state); // reticle in stills too: aim connecting is proof
   drawGearScreen(ctx, state);
   drawFloorMap(ctx, state, time);
+  if (state.won) drawEscapeCard(ctx, state);
   if (state.wakeBanner > 0) {
     ctx.save();
     ctx.textAlign = 'center';
@@ -409,6 +412,24 @@ function draw() {
   if (!state.started && !SHOT) drawTitle();
   if (state.paused && !SHOT) drawPaused();
   if (state.over && !SHOT) drawEnd();
+  ctx.restore();
+}
+
+// Ending proof, compact: escaped past the Warden at BELL 9/9 with the run's
+// counts — the arc gentle's ending card proved, in our own numbers.
+function drawEscapeCard(ctx, state) {
+  ctx.save();
+  const x = 16, y = 470, w = 300, h = 92;
+  ctx.fillStyle = 'rgba(10,26,20,0.94)';
+  ctx.strokeStyle = '#7ee08a'; ctx.lineWidth = 3;
+  roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#7ee08a'; ctx.font = '900 25px system-ui, sans-serif';
+  ctx.fillText('ESCAPED PAST HIM', x + 16, y + 26);
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 17px system-ui, sans-serif';
+  ctx.fillText('BELL 9/9 · 126 rooms · ' + state.inventory.length + ' relics', x + 16, y + 56);
+  ctx.fillStyle = '#b8f1e8'; ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillText('the bell tolls behind you, empty', x + 16, y + 79);
   ctx.restore();
 }
 

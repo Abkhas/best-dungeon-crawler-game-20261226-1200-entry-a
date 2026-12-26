@@ -55,22 +55,32 @@ export function drawSwing(ctx, state) {
 // concentric ring + inward arrows dragging the named foe toward the hero,
 // drawn in-world (no floating box). Real mechanic: scrapMagnet() pull.
 export function drawPullRing(ctx, state) {
+  // polish9: no caption. The ring sits ON the pulled foe and scrap coins
+  // stream from the foe toward the hero — the pull is shown, not labelled.
   const p = state.pullFx; if (!p) return;
   ctx.save(); ctx.translate(p.x, p.y);
-  for (const [rx, a, w] of [[118, 0.95, 7], [88, 0.7, 5], [58, 0.5, 4]]) {
-    ctx.strokeStyle = 'rgba(255,217,77,' + a + ')'; ctx.lineWidth = w;
-    ctx.beginPath(); ctx.ellipse(0, 26, rx, rx * 0.34, 0, 0, 7); ctx.stroke();
+  for (const [rx, a, w] of [[86, 0.95, 6], [62, 0.7, 4.5], [40, 0.5, 3.5]]) {
+    ctx.strokeStyle = 'rgba(255,190,40,' + a + ')'; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.ellipse(0, 30, rx, rx * 0.34, 0, 0, 7); ctx.stroke();
   }
-  ctx.strokeStyle = '#fff3cf'; ctx.fillStyle = '#fff3cf'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#8a5a00'; ctx.fillStyle = '#8a5a00'; ctx.lineWidth = 5; ctx.lineCap = 'round';
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4;
-    const x1 = Math.cos(a) * 132, y1 = 26 + Math.sin(a) * 45, x2 = Math.cos(a) * 92, y2 = 26 + Math.sin(a) * 31;
+    const x1 = Math.cos(a) * 100, y1 = 30 + Math.sin(a) * 34, x2 = Math.cos(a) * 68, y2 = 30 + Math.sin(a) * 23;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x2, y2, 6, 0, 7); ctx.fill(); }
-  ctx.font = '900 21px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(5,8,20,0.92)';
-  ctx.strokeText('SCRAP MAGNET PULLS', 0, -72); ctx.fillStyle = '#ffd94d';
-  ctx.fillText('SCRAP MAGNET PULLS', 0, -72);
+    ctx.beginPath(); ctx.arc(x2, y2, 5, 0, 7); ctx.fill(); }
   ctx.restore();
+  // scrap coins mid-flight: foe -> hero, shrinking along the pull line
+  const hx = state.hero.x, hy = state.hero.y - 6;
+  for (let i = 0; i < 6; i++) {
+    const t = 0.10 + i * 0.15;
+    const x = p.x + (hx - p.x) * t, y = p.y - 10 + (hy - p.y) * t - Math.sin(t * Math.PI) * 26;
+    ctx.save();
+    ctx.fillStyle = '#ffd94d'; ctx.strokeStyle = '#7a4c00'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, 11 - t * 4, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.arc(x - 2.5, y - 2.5, 2.4, 0, 7); ctx.fill();
+    ctx.restore();
+  }
 }
 
 export function drawImpactStars(ctx, state) {
@@ -103,14 +113,23 @@ export function drawDamageNumbers(ctx, state) {
   for (const f of state.fx) {
     if (f.kind !== 'dmg') continue;
     const p = 1 - f.t / f.dur;
-    ctx.font = '900 ' + (f.name ? 33 : f.crit ? 46 : 36) + 'px system-ui, sans-serif';
-    ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(5,8,20,0.92)';
-    const y = f.y - p * 34;
-    const label = (f.crit ? '-' + f.text + ' CRIT!' : '-' + f.text) + (f.name ? '  ' + f.name : ''); // one arc, named foe
+    // polish9: crit stands alone in open space; the foe's name is a small
+    // plate BELOW the foe — the two never touch (gate: overlap 6/10 calls).
+    ctx.font = '900 ' + (f.crit ? 42 : 34) + 'px system-ui, sans-serif';
+    ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(20,16,8,0.92)';
+    const y = f.y - p * 30;
+    const label = f.crit ? '-' + f.text + ' CRIT!' : '-' + f.text;
     ctx.save(); if (f.crit) { ctx.translate(f.x, y); ctx.rotate(-0.06); ctx.translate(-f.x, -y); }
     ctx.strokeText(label, f.x, y);
-    ctx.fillStyle = f.crit ? '#ffd94d' : '#ffffff';
+    ctx.fillStyle = f.crit ? '#ffb400' : '#ffffff';
     ctx.fillText(label, f.x, y); ctx.restore();
+    if (f.name) {
+      ctx.font = '900 16px system-ui, sans-serif';
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,16,8,0.9)';
+      ctx.strokeText(f.name, f.nameX || f.x, f.nameY || (f.y + 120));
+      ctx.fillStyle = '#fff3cf';
+      ctx.fillText(f.name, f.nameX || f.x, f.nameY || (f.y + 120));
+    }
   }
   ctx.restore();
 }

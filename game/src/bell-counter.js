@@ -76,21 +76,17 @@ export function roundRect(ctx, x, y, w, h, r) {
 export function drawBellDebt(ctx, state) {
   const debt = state.bellDebt || 0;
   if (debt <= 0) return;
-  const x = 806, y = 84, w = 206, h = 74;
+  const x = 820, y = 76, w = 192, h = 40;
   ctx.save();
   ctx.fillStyle = 'rgba(10,10,26,0.92)';
   ctx.strokeStyle = 'rgba(227,140,255,0.85)'; ctx.lineWidth = 2.5;
   roundRect(ctx, x, y, w, h, 12); ctx.fill(); ctx.stroke();
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#e3b3ff'; ctx.font = '900 17px system-ui, sans-serif';
-  ctx.fillText('BELL-DEBT', x + 14, y + 17);
-  ctx.fillStyle = '#ffffff'; ctx.font = '900 21px system-ui, sans-serif';
-  ctx.fillText(debt + ' waiting below', x + 14, y + 42);
-  ctx.fillStyle = 'rgba(227,179,255,0.85)'; ctx.font = '800 14px system-ui, sans-serif';
-  ctx.fillText('ambush on floor ' + Math.min(9, state.floor + 1), x + 14, y + 62);
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 17px system-ui, sans-serif';
+  ctx.fillText('DEBT ' + debt + ' below ↓', x + 12, y + 21);
   // stacked foe silhouettes, one per debt
-  for (let i = 0; i < Math.min(4, debt); i++) {
-    const fx = x + w - 24 - i * 28, fy = y + 18;
+  for (let i = 0; i < Math.min(2, debt); i++) {
+    const fx = x + w - 20 - i * 26, fy = y + 20;
     ctx.fillStyle = '#2a1a44'; ctx.strokeStyle = '#e38cff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(fx, fy, 10, 0, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffb340';

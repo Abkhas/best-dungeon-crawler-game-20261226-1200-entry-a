@@ -26,7 +26,7 @@ export function drawRoom(ctx, state, time) {
   const TW = 104, TH = 52;
   const lights = [[104, 250, 330, 1.0], [884, 230, 330, 1.0], [512, 320, 430, 0.85],
                   [state.hero.x, state.hero.y, 330, 0.9]];
-  for (let row = -1; row < 15; row++) for (let col = -1; col < 12; col++) {
+  for (let row = -1; row < 23; row++) for (let col = -1; col < 12; col++) {
     const cx = col * TW + (row % 2 ? TW / 2 : 0), cy = 104 + row * (TH / 2);
     const v = rnd();
     const base = shade(B.tiles[Math.floor(v * B.tiles.length)], ((row + col) % 2 ? 13 : -13));
@@ -34,20 +34,20 @@ export function drawRoom(ctx, state, time) {
       ctx.moveTo(cx, cy - TH / 2); ctx.lineTo(cx + TW / 2, cy);
       ctx.lineTo(cx, cy + TH / 2); ctx.lineTo(cx - TW / 2, cy); ctx.closePath(); };
     const g = ctx.createLinearGradient(cx - TW / 2, cy - TH / 2, cx + TW / 2, cy + TH / 2);
-    g.addColorStop(0, shade(base, 50)); g.addColorStop(0.5, shade(base, 8)); g.addColorStop(1, shade(base, -54));
+    g.addColorStop(0, shade(base, 34)); g.addColorStop(0.5, shade(base, 10)); g.addColorStop(1, shade(base, -18));
     ctx.fillStyle = g; dia(); ctx.fill();
     ctx.save(); dia(); ctx.clip();
     // painterly blotches: large soft value patches, not flat fill
     for (let i = 0; i < 4; i++) {
       const px = cx + (rnd() - 0.5) * TW * 0.8, py = cy + (rnd() - 0.5) * TH * 0.8;
-      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,226,190,' + (0.05 + rnd() * 0.10) + ')'
-                                  : 'rgba(26,14,10,' + (0.06 + rnd() * 0.13) + ')';
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,244,214,' + (0.04 + rnd() * 0.07) + ')'
+                                  : 'rgba(90,70,50,' + (0.03 + rnd() * 0.06) + ')';
       ctx.beginPath(); ctx.ellipse(px, py, 14 + rnd() * 26, 6 + rnd() * 11, rnd() * 0.8 - 0.4, 0, 7); ctx.fill();
     }
     // speckle grain
     for (let i = 0; i < 16; i++) {
       const px = cx + (rnd() - 0.5) * TW * 0.9, py = cy + (rnd() - 0.5) * TH * 0.85;
-      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,224,186,0.20)' : 'rgba(24,12,8,0.26)';
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,240,210,0.16)' : 'rgba(110,88,62,0.14)';
       ctx.beginPath(); ctx.ellipse(px, py, 1.2 + rnd() * 3.2, 0.9 + rnd() * 1.8, 0, 0, 7); ctx.fill();
     }
     // baked light: warm pool vs cool shadow, per tile
@@ -57,18 +57,20 @@ export function drawRoom(ctx, state, time) {
       warm += la * Math.max(0, 1 - d / lr) ** 1.6;
     }
     warm = Math.min(1.15, warm);
-    if (warm > 0.03) { ctx.fillStyle = 'rgba(255,176,92,' + (warm * 0.46) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
-    if (warm < 0.8) { ctx.fillStyle = 'rgba(10,14,34,' + ((0.8 - warm) * 0.92) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); } // polish8: unlit tiles fall near-black, only pools read
+    if (warm > 0.03) { ctx.fillStyle = 'rgba(255,176,92,' + (warm * 0.30) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
+    // polish9: unlit tiles fall to cool frost-cyan shade, never near-black —
+    // the floor stays a readable light surface, foes carry the saturation.
+    if (warm < 0.8) { ctx.fillStyle = 'rgba(70,130,150,' + ((0.8 - warm) * 0.18) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
     ctx.restore();
     // grout + bevel: lit NW edges, shadowed SE edges (tile has thickness)
-    ctx.strokeStyle = 'rgba(18,9,6,0.95)'; ctx.lineWidth = 3; dia(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(96,78,58,0.85)'; ctx.lineWidth = 2.6; dia(); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,228,196,0.38)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx - TW / 2 + 3, cy); ctx.lineTo(cx, cy - TH / 2 + 2); ctx.lineTo(cx + TW / 2 - 3, cy); ctx.stroke();
     ctx.strokeStyle = 'rgba(10,5,4,0.55)';
     ctx.beginPath(); ctx.moveTo(cx - TW / 2 + 3, cy); ctx.lineTo(cx, cy + TH / 2 - 2); ctx.lineTo(cx + TW / 2 - 3, cy); ctx.stroke();
     // inset diamond pattern on many tiles (glazed/stamped stone)
     if (v > 0.55) {
-      ctx.strokeStyle = 'rgba(30,16,10,0.40)'; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(110,88,62,0.35)'; ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(cx, cy - TH / 2 + 9); ctx.lineTo(cx + TW / 2 - 17, cy);
       ctx.lineTo(cx, cy + TH / 2 - 9); ctx.lineTo(cx - TW / 2 + 17, cy);
@@ -91,8 +93,8 @@ export function drawRoom(ctx, state, time) {
   }
   // warm/cool floor washes so floor is lit, not flat
   const wash = ctx.createRadialGradient(512, 400, 60, 512, 400, 620);
-  wash.addColorStop(0, 'rgba(255,180,90,0.16)'); wash.addColorStop(0.6, 'rgba(0,0,0,0.05)');
-  wash.addColorStop(1, 'rgba(2,4,10,0.52)');
+  wash.addColorStop(0, 'rgba(255,180,90,0.12)'); wash.addColorStop(0.6, 'rgba(120,220,230,0.05)');
+  wash.addColorStop(1, 'rgba(20,40,70,0.20)');
   ctx.fillStyle = wash; ctx.fillRect(0, 96, 1024, 544);
   // TOLL CRACKS: every ring cracks the floor wider from under the bell —
   // the second mechanic axis, shown in-world, not as a label.
@@ -142,7 +144,7 @@ export function drawRoom(ctx, state, time) {
 // across the floor, not outlined on it. One light direction (NW torches).
 function drawCastShadows(ctx, state) {
   ctx.save();
-  ctx.fillStyle = 'rgba(2,2,8,0.42)';
+  ctx.fillStyle = 'rgba(40,52,90,0.16)';
   const streak = (x, y, w, len) => { ctx.beginPath();
     ctx.moveTo(x - w / 2, y); ctx.lineTo(x + w / 2, y);
     ctx.lineTo(x + w / 2 + len, y + len * 0.42); ctx.lineTo(x - w / 2 + len * 0.7, y + len * 0.42);
@@ -152,7 +154,7 @@ function drawCastShadows(ctx, state) {
   streak(104, 282, 44, 150); streak(884, 262, 44, 150);      // braziers
   // raised-wall base shadow: the north wall stands proud of the floor
   const base = ctx.createLinearGradient(0, 138, 0, 238);
-  base.addColorStop(0, 'rgba(2,2,8,0.72)'); base.addColorStop(1, 'rgba(2,2,8,0)');
+  base.addColorStop(0, 'rgba(16,26,52,0.20)'); base.addColorStop(1, 'rgba(2,2,8,0)');
   ctx.fillStyle = base; ctx.fillRect(60, 138, 904, 100);
   ctx.fillStyle = 'rgba(255,205,110,0.5)'; ctx.fillRect(60, 136, 904, 3); // lit wall lip
   ctx.restore();
@@ -466,7 +468,7 @@ function drawStatues(ctx, state, time) {
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath(); ctx.ellipse(0, 66, 40, 11, 0, 0, 7); ctx.fill();
     const g = ctx.createLinearGradient(-30, -70, 30, 66);
-    g.addColorStop(0, '#8a7460'); g.addColorStop(0.45, '#5f4c3c'); g.addColorStop(1, '#33271e');
+    g.addColorStop(0, '#7d8aa8'); g.addColorStop(0.45, '#55637f'); g.addColorStop(1, '#333d55');
     ctx.fillStyle = g; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(0, -78);
@@ -507,8 +509,15 @@ function drawStatues(ctx, state, time) {
 }
 
 function shade(hex, amt) {
+  // polish9 fix: shade() is fed its own rgb() output for tile gradients;
+  // parsing that as hex gave NaN -> near-black tiles (the flat brown floor
+  // every gate verdict named). Parse both forms.
+  const c = v => Math.max(0, Math.min(255, Math.round(v + amt)));
+  if (hex.startsWith('rgb')) {
+    const [r, g, b] = hex.match(/\d+/g).map(Number);
+    return 'rgb(' + c(r) + ',' + c(g) + ',' + c(b) + ')';
+  }
   const n = parseInt(hex.slice(1), 16);
-  const c = v => Math.max(0, Math.min(255, v + amt));
   return 'rgb(' + c(n >> 16 & 255) + ',' + c(n >> 8 & 255) + ',' + c(n & 255) + ')';
 }
 
@@ -519,13 +528,13 @@ export function drawDarkness(ctx, state, time) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, 1024, 640);
   ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7, true);
-  ctx.fillStyle = 'rgba(3,2,8,0.66)'; ctx.fill('evenodd'); // polish8: dark room, hero pool only
+  ctx.fillStyle = 'rgba(16,26,52,0.12)'; ctx.fill('evenodd'); // polish9: cool shade, room still reads
   const grad = ctx.createRadialGradient(state.hero.x, state.hero.y - 10, 30, state.hero.x, state.hero.y - 10, lightR);
   grad.addColorStop(0, 'rgba(255,195,100,0.30)'); grad.addColorStop(0.55, 'rgba(255,165,70,0.12)');
   grad.addColorStop(1, 'rgba(255,140,50,0)');
   ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7); ctx.fill();
   const vig = ctx.createRadialGradient(512, 320, 340, 512, 320, 760);
-  vig.addColorStop(0, 'rgba(2,4,12,0)'); vig.addColorStop(0.62, 'rgba(2,4,12,0.34)'); vig.addColorStop(1, 'rgba(1,1,4,0.95)'); // near-black vignette
+  vig.addColorStop(0, 'rgba(10,20,44,0)'); vig.addColorStop(0.62, 'rgba(10,20,44,0.05)'); vig.addColorStop(1, 'rgba(8,16,38,0.20)'); // gentle vignette
   ctx.fillStyle = vig; ctx.fillRect(0, 0, 1024, 640);
   // directional torch pools (braziers + bell) cut the dark; corners stay dead
   ctx.globalCompositeOperation = 'lighter';
@@ -537,7 +546,7 @@ export function drawDarkness(ctx, state, time) {
   ctx.globalCompositeOperation = 'source-over';
   for (const [cx, cy] of [[0, 640], [1024, 640], [0, 120], [1024, 120]]) {
     const corner = ctx.createRadialGradient(cx, cy, 10, cx, cy, 340);
-    corner.addColorStop(0, 'rgba(1,1,4,0.88)'); corner.addColorStop(1, 'rgba(2,2,8,0)');
+    corner.addColorStop(0, 'rgba(8,16,38,0.13)'); corner.addColorStop(1, 'rgba(8,16,38,0)');
     ctx.fillStyle = corner; ctx.fillRect(0, 0, 1024, 640);
   }
   ctx.restore();

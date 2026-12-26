@@ -80,8 +80,8 @@ const ICON_DRAW = {
 // polish8 labeled action bar (judge: 'bottom icon bar unlabeled'):
 // 4 gear slots each carry a tiny name label under the icon + scrap slot.
 export function drawHotbar(ctx, state) {
-  const slot = 54, gap = 6, n = 5;
-  const w = n * slot + (n - 1) * gap + 20, h = slot + 30;
+  const slot = 48, gap = 6, n = 5;
+  const w = n * slot + (n - 1) * gap + 20, h = slot + 22;
   const x = (1024 - w) / 2, y = 640 - h - 10;
   ctx.save();
   ctx.fillStyle = 'rgba(8,10,24,0.88)';
@@ -99,9 +99,8 @@ export function drawHotbar(ctx, state) {
       ctx.save(); ctx.translate(tx + slot / 2, ty + 21); ctx.scale(0.82, 0.82);
       ICON_DRAW[item.icon](ctx, 0, 0); ctx.restore();
       ctx.fillStyle = active ? '#ffdf9e' : '#cfe8e2';
-      ctx.font = '900 10.5px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(item.name.split(' ')[0], tx + slot / 2, ty + slot - 8);
-      ctx.fillText(item.name.split(' ').slice(1).join(' ') || item.tag, tx + slot / 2, ty + slot + 5);
+      ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(item.name.split(' ').slice(-1)[0], tx + slot / 2, ty + slot + 2);
     }
     ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = '800 11px system-ui, sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
@@ -114,7 +113,7 @@ export function drawHotbar(ctx, state) {
   drawScrapIcon(ctx, sx + slot / 2, sy + 19, 0.72, '#ffd94d');
   ctx.fillStyle = '#ffffff'; ctx.font = '900 15px system-ui, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '900 12px system-ui, sans-serif'; ctx.fillText(state.scraps + ' SCRAPS', sx + slot / 2, sy + slot + 5);
+  ctx.font = '900 12px system-ui, sans-serif'; ctx.fillText(state.scraps + ' SCRAPS', sx + slot / 2, sy + slot + 2);
   ctx.restore();
 }
 
@@ -183,7 +182,7 @@ export function drawGearScreen(ctx, state) {
   if (!state.gearOpen) return;
   const x = 462, y = 104, w = 546, h = 466;
   ctx.save();
-  ctx.fillStyle = 'rgba(4,8,18,0.55)'; ctx.fillRect(0, 0, 1024, 640);
+  ctx.fillStyle = 'rgba(16,24,48,0.38)'; ctx.fillRect(0, 0, 1024, 640);
   ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
   ctx.fillStyle = 'rgba(9,14,30,0.97)';
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3.5;
