@@ -14,7 +14,7 @@ export function currentSwing(state) {
   return SWINGS[gear ? gear.swing : 'blade'];
 }
 
-export function frostCone(state, angle) { return swingHits(state, angle, SWINGS.cone, m => { m.slow = 1.6; }); }
+export function frostCone(state, angle) { return swingHits(state, angle, SWINGS.cone, m => { m.slow = 1.6; m.frozen = Math.max(m.frozen || 0, 0.9); }); }
 export function emberArc(state, angle) {
   return swingHits(state, angle, SWINGS.arc, m => {
     const d = Math.hypot(m.x - state.hero.x, m.y - state.hero.y) || 1;

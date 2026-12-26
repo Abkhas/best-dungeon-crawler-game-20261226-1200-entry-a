@@ -4,9 +4,23 @@
 export const FLOORS = 9;
 export const ROOMS_PER_FLOOR = 14;
 export const TOTAL_ROOMS = FLOORS * ROOMS_PER_FLOOR; // 126
-export const FLOOR_NAMES = ['THE ASH VESTRY','THE QUIET GALLERY','THE MOTH STAIR',
+export const FLOOR_NAMES = ['THE ASH CRYPT','THE MOSS GALLERY','THE MOTH STAIR',
   'THE DROWNED CHOIR','THE CRACKED CHOIR','THE EMBER VAULT','THE BONE ORCHARD',
-  'THE LAST CONFESSIONAL','THE WARDEN\'S THROAT'];
+  'THE FLOODED VAULT','EMBER WARDEN HALL'];
+// polish6: every floor is a real biome — palette + props + light, not a tint.
+// F1 ash-grey crypt / F5 terracotta choir / F8 teal flooded vault /
+// F9 ember Warden hall read as different places at sheet size.
+export const BIOMES = [
+ { id:'crypt',   tiles:['#8d8a84','#7c7a74','#98948c','#6e6c66','#85817a','#918d85'], wall:'#6b6862', wallDark:'#3a3835', accent:'#cfd4d8', banner:'#3c4652', prop:'crypt' },
+ { id:'moss',    tiles:['#6d7a52','#5f6e4a','#77855c','#556544','#687653'], wall:'#55624a', wallDark:'#2e3628', accent:'#b8d89a', banner:'#33502e', prop:'moss' },
+ { id:'moth',    tiles:['#6a5a7d','#5d4f70','#75648a','#52455f','#655674'], wall:'#574a68', wallDark:'#2c2438', accent:'#d9c8ff', banner:'#4a3060', prop:'moth' },
+ { id:'drowned', tiles:['#3e5a74','#36506a','#47667f','#2f465e','#3d5a70'], wall:'#3a5068', wallDark:'#1c2a3a', accent:'#9fd8e8', banner:'#1e3a50', prop:'flooded' },
+ { id:'choir',   tiles:['#96684e','#8a5f4a','#a06a4c','#7d5546','#8f6248','#9c6a50'], wall:'#7a5340', wallDark:'#422c22', accent:'#ffb340', banner:'#6e2438', prop:'choir' },
+ { id:'ember',   tiles:['#8a4a34','#7d4230','#96523a','#6e3a2c','#844632'], wall:'#6e4030', wallDark:'#381e16', accent:'#ff9a3c', banner:'#5c1e14', prop:'ember' },
+ { id:'bone',    tiles:['#a89a80','#9c8e74','#b4a68c','#8f8068','#a2947a'], wall:'#8a7c64', wallDark:'#4a4032', accent:'#f0e6cc', banner:'#5c5240', prop:'bone' },
+ { id:'flooded', tiles:['#2e7d86','#2a707c','#37909a','#25646e','#2f828c','#3a98a2'], wall:'#2c5e66', wallDark:'#14323a', accent:'#7ef0e0', banner:'#14505c', prop:'flooded' },
+ { id:'warden',  tiles:['#7d3a30','#6e332a','#8a4438','#5f2c24','#783830'], wall:'#5f2e26', wallDark:'#2c1410', accent:'#ff7a3c', banner:'#4a140e', prop:'ember' },
+];
 const TINTS = ['#8a5f4a','#855a48','#7d5546','#76503f','#6e4a3c','#654438','#5c3e34','#52362e','#482e2a'];
 
 export function seededRandom(seed) {
@@ -27,7 +41,7 @@ export function generateFloor(floor, seed) {
       hpScale: 1 + (floor - 1) * 0.2 + i * 0.02,      // tougher deeper
       loudRich: rnd() < Math.min(0.8, 0.3 + floor * 0.05),
       hasStair: i === ROOMS_PER_FLOOR - 1,
-      tint: TINTS[floor - 1],
+      tint: TINTS[floor - 1], biome: BIOMES[floor - 1],
       rubbleSeed: Math.floor(rnd() * 1e9),
     });
   }

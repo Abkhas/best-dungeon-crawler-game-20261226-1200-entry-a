@@ -16,10 +16,17 @@ interlocked with the bell: **12 scraps buy silence** (G muffles the bell
 back one ring) and 10 buy a heal (F), so quiet doors can undo loud ones. The giant **BELL x/9** counter and the pips
 engraved on the hanging bell prop always agree. At **9/9 the Warden
 wakes**, cracks the bell, and hunts you — the cyan stair becomes escape
-pressure. Descend 9 named floors (The Ash Vestry to The Warden's Throat) and escape past it to win; fall to it or to
+pressure. Descend 9 named biome floors (The Ash Crypt's tombstones, the Moss Gallery,
+the Moth Stair, the Drowned Choir, the Cracked Choir, the Ember Vault,
+the Bone Orchard, the teal Flooded Vault, the ember Warden Hall — each
+floor its own palette, props and light) and escape past it to win; fall to it or to
 HP 0 and the bell tolls.
 
-The room is a torchlit isometric space — diamond terracotta floor tiles
+Every ring also **toll-freezes the room**: all living foes lock in ice
+shells with frost rings for a breath — power and safety bought with the
+Warden's waking. The **gear screen** (Tab) shows equipped relics with
+their effects, scrap and ring counts, and the floor-cleared choose-1
+upgrade cards. The room is a torchlit isometric space — diamond floor tiles
 with per-tile texture, warm brick north wall with extruded pillars,
 perspective side walls, two braziers with flame pools, and hooded statues
 whose ember eyes light ring by ring as toll cracks spread across the floor

@@ -15,6 +15,10 @@ export function wardenThreshold(bell) { return bell >= BELL_MAX; }
 export function ringBell(state, why) {
   state.bell = Math.min(BELL_MAX, state.bell + 1);
   state.bellFlash = 1;
+  // THE TOLL FREEZES THE ROOM: every ring locks every living foe in ice
+  // for 1.2s — the loud door buys power AND a frozen breath, at the price
+  // of waking the Warden. Shown in-world as ice shells + frost rings.
+  for (const m of state.monsters || []) if (m.hp > 0) m.frozen = Math.max(m.frozen || 0, 1.2);
   state.lastRingWhy = why;
   return state.bell;
 }

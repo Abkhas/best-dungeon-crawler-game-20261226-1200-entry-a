@@ -182,3 +182,67 @@ export function drawScaleStrip(ctx) {
   }
   ctx.restore();
 }
+
+// GEAR SCREEN (Tab/I, and the floor-cleared choose-1 moment): equipped
+// relics with their effects, scrap + ring counts, and the 3 upgrade
+// cards — the 27-relic depth as a screen, not a number. The biome room
+// stays visible around the panel.
+export function drawGearScreen(ctx, state) {
+  if (!state.gearOpen) return;
+  const x = 462, y = 104, w = 546, h = 466;
+  ctx.save();
+  ctx.fillStyle = 'rgba(4,8,18,0.55)'; ctx.fillRect(0, 0, 1024, 640);
+  ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
+  ctx.fillStyle = 'rgba(9,14,30,0.97)';
+  ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3.5;
+  roundRect(ctx, x, y, w, h, 18); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffdf9e'; ctx.font = '900 30px system-ui, sans-serif';
+  ctx.fillText(state.gearTitle || 'GEAR', x + 26, y + 34);
+  ctx.fillStyle = '#b8f1e8'; ctx.font = '900 18px system-ui, sans-serif';
+  const left = 9 - state.bell;
+  ctx.fillText(state.scraps + ' SCRAPS · BELL ' + state.bell + '/9 · ' +
+    (left > 0 ? left + (left === 1 ? ' RING' : ' RINGS') + ' TO WAKE THE WARDEN' : 'WARDEN AWAKE'),
+    x + 26, y + 68);
+  ctx.strokeStyle = 'rgba(255,179,64,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x + 26, y + 88); ctx.lineTo(x + w - 26, y + 88); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 19px system-ui, sans-serif';
+  ctx.fillText('EQUIPPED RELICS', x + 26, y + 108);
+  for (let i = 0; i < 4; i++) {
+    const ry = y + 124 + i * 48, item = state.inventory[i];
+    ctx.fillStyle = item && item.swing ? 'rgba(58,36,3,0.95)' : 'rgba(20,30,56,0.9)';
+    ctx.strokeStyle = item && item.swing ? '#ffb340' : 'rgba(184,241,232,0.4)';
+    ctx.lineWidth = item && item.swing ? 3 : 2;
+    roundRect(ctx, x + 26, ry, w - 52, 44, 10); ctx.fill(); ctx.stroke();
+    if (item) {
+      if (ICON_DRAW[item.icon]) { ctx.save(); ctx.translate(x + 56, ry + 22); ctx.scale(0.85, 0.85); ICON_DRAW[item.icon](ctx, 0, 0); ctx.restore(); }
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 20px system-ui, sans-serif';
+      ctx.fillText(item.name + (item.swing ? '  ★' : ''), x + 88, ry + 22);
+      ctx.fillStyle = '#b8f1e8'; ctx.font = '800 16px system-ui, sans-serif';
+      ctx.textAlign = 'right'; ctx.fillText(item.blurb, x + w - 42, ry + 22); ctx.textAlign = 'left';
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = '800 18px system-ui, sans-serif';
+      ctx.fillText('empty slot', x + 88, ry + 22);
+    }
+  }
+  const cy = y + 124 + 4 * 48 + 12;
+  ctx.fillStyle = '#7ee08a'; ctx.font = '900 21px system-ui, sans-serif';
+  ctx.fillText('CHOOSE 1 UPGRADE', x + 26, cy);
+  const choices = state.chooseRelics || [];
+  for (let i = 0; i < choices.length; i++) {
+    const cw = (w - 52 - 20) / 3, cx = x + 26 + i * (cw + 10);
+    ctx.fillStyle = 'rgba(16,42,34,0.95)'; ctx.strokeStyle = '#7ee08a'; ctx.lineWidth = 2.5;
+    roundRect(ctx, cx, cy + 16, cw, 84, 12); ctx.fill(); ctx.stroke();
+    if (ICON_DRAW[choices[i].icon]) { ctx.save(); ctx.translate(cx + cw / 2, cy + 40); ctx.scale(0.9, 0.9); ICON_DRAW[choices[i].icon](ctx, 0, 0); ctx.restore(); }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 16px system-ui, sans-serif';
+    ctx.fillText(choices[i].name, cx + cw / 2, cy + 70);
+    ctx.fillStyle = '#b8f1e8'; ctx.font = '800 14px system-ui, sans-serif';
+    ctx.fillText(choices[i].tag, cx + cw / 2, cy + 88);
+    ctx.textAlign = 'left';
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillText('27 relics in the deep · Tab closes gear', x + 26, y + h - 20);
+  ctx.restore();
+}

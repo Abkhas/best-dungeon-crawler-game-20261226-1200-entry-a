@@ -67,10 +67,10 @@ export function drawHero(ctx, state, time) {
   const swingP = hero.swingT > 0 ? 1 - hero.swingT / 0.26 : 0;
   ctx.save();
   ctx.translate(hero.x, hero.y + bob);
-  ctx.scale(1.44, 1.44); // polish5: hero is the biggest actor
+  ctx.scale(1.15, 1.15); // polish6: ~20% smaller, floor breathes
   // shadow + bone-cyan ground ring: hero separates from monsters at 384
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.beginPath(); ctx.ellipse(0, 52, 40, 12, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.beginPath(); ctx.ellipse(16, 56, 52, 13, 0.12, 0, 7); ctx.fill(); // cast shadow, torch NW
   ctx.strokeStyle = 'rgba(184,241,232,0.95)'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.ellipse(0, 52, 46, 14, 0, 0, 7); ctx.stroke();
   if (hero.iframes > 0 && Math.floor(time * 18) % 2 === 0) ctx.globalAlpha = 0.55;

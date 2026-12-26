@@ -23,7 +23,7 @@ export function spawnMonsters(room, rnd, avoid) {
     } while (Math.hypot(x - avoid.x, y - avoid.y) < 190 && tries < 20);
     const hp = Math.round(k.hp * room.hpScale);
     out.push({ kind: k, x, y, hp, maxHp: hp, vx: 0, vy: 0, stun: 0, slow: 0,
-               phase: rnd() * 6.28, telegraph: 0, flash: 0 });
+               phase: rnd() * 6.28, telegraph: 0, flash: 0, frozen: 0 });
   }
   return out;
 }
@@ -33,6 +33,7 @@ export function updateMonsters(state, dt) {
   for (const m of state.monsters) {
     if (m.hp <= 0) continue;
     m.flash = Math.max(0, m.flash - dt * 6);
+    if (m.frozen > 0) { m.frozen -= dt; continue; } // bell toll froze it solid
     if (m.stun > 0) { m.stun -= dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= 0.86; m.vy *= 0.86; continue; }
     const dx = hero.x - m.x, dy = hero.y - m.y;
     const d = Math.hypot(dx, dy) || 1;

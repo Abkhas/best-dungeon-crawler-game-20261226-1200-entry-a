@@ -39,6 +39,10 @@ export function drawDoorTag(ctx, x, y, price, pulse) {
   ctx.fillText(price.label, x + 54, y + 19);
   ctx.fillStyle = price.kind === 'loud' ? '#ffdf9e' : '#b8f1e8';
   ctx.font = '800 15px system-ui, sans-serif';
+  while (ctx.measureText(price.sub).width > w - 62) {
+    const px = parseInt(ctx.font.match(/(\d+)px/)[1], 10) - 1;
+    ctx.font = '800 ' + px + 'px system-ui, sans-serif';
+  }
   ctx.fillText(price.sub, x + 54, y + 40);
   if (pulse) {
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;

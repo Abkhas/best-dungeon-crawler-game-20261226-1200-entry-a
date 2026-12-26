@@ -9,10 +9,18 @@ export function drawMonsters(ctx, state, time) {
     if (m.hp <= 0) continue;
     ctx.save();
     ctx.translate(m.x, m.y + Math.sin(time * 5 + m.phase) * 3);
-    ctx.scale(1.52, 1.52); // polish5: fewer, bigger foes
+    ctx.scale(1.22, 1.22); // polish6: ~20% smaller, clear floor between foes
     if (m.flash > 0.25) ctx.rotate(0.16); // knockback recoil pose
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.92, m.kind.r * 0.95, 11, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath(); ctx.ellipse(m.kind.r * 0.42, m.kind.r * 0.98, m.kind.r * 1.12, 11, 0.12, 0, 7); ctx.fill(); // cast shadow
+    if (m.frozen > 0) { // frost ring on the floor: the toll's freeze, in-world
+      ctx.strokeStyle = 'rgba(174,233,255,0.95)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.95, m.kind.r * 1.5, m.kind.r * 0.42, 0, 0, 7); ctx.stroke();
+      ctx.strokeStyle = 'rgba(220,248,255,0.6)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.95, m.kind.r * 1.85, m.kind.r * 0.54, 0, 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(174,233,255,0.20)';
+      ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.95, m.kind.r * 1.5, m.kind.r * 0.42, 0, 0, 7); ctx.fill();
+    }
     // painterly body: radial gradient, torchlit crown to shaded skirt
     let body = m.kind.color;
     if (m.flash > 0.35) body = '#ffffff';
@@ -32,9 +40,32 @@ export function drawMonsters(ctx, state, time) {
     ctx.beginPath(); ctx.ellipse(-m.kind.r * 0.34, -m.kind.r * 0.58, m.kind.r * 0.36, m.kind.r * 0.2, -0.6, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(10,6,10,0.28)';
     ctx.beginPath(); ctx.ellipse(m.kind.r * 0.3, m.kind.r * 0.55, m.kind.r * 0.5, m.kind.r * 0.3, -0.5, 0, 7); ctx.fill();
-    if (m.slow > 0) {                          // frost shell
+    if (m.slow > 0 && !(m.frozen > 0)) {       // frost shell (slowed)
       ctx.strokeStyle = 'rgba(174,233,255,0.9)'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(0, -6, m.kind.r + 7, 0, 7); ctx.stroke();
+    }
+    if (m.frozen > 0) { // TOLL-FROZEN: solid ice shell, icicles, pale wash
+      ctx.fillStyle = 'rgba(190,238,255,0.42)';
+      ctx.strokeStyle = 'rgba(230,252,255,0.95)'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      const fr = m.kind.r + 13;
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * Math.PI * 2 - Math.PI / 2, rr = fr * (i % 2 ? 0.88 : 1.06);
+        const px = Math.cos(a) * rr, py = -8 + Math.sin(a) * rr * 1.12;
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(235,252,255,0.9)';
+      for (const ix of [-0.6, -0.25, 0.15, 0.55]) { // icicles
+        ctx.beginPath();
+        ctx.moveTo(ix * fr - 6, fr * 0.72); ctx.lineTo(ix * fr + 6, fr * 0.72);
+        ctx.lineTo(ix * fr, fr * 0.72 + 24); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; // snowflake crown
+        ctx.beginPath();
+        ctx.moveTo(-Math.cos(a) * 13, -fr - 26 - Math.sin(a) * 13);
+        ctx.lineTo(Math.cos(a) * 13, -fr - 26 + Math.sin(a) * 13); ctx.stroke(); }
     }
     ctx.restore();
     drawHpPips(ctx, m);
@@ -42,7 +73,7 @@ export function drawMonsters(ctx, state, time) {
 }
 
 function drawHpPips(ctx, m) {
-  const w = Math.max(56, m.kind.r * 1.9), x = m.x - w / 2, y = m.y + m.kind.r * 1.42 + 12;
+  const w = Math.max(52, m.kind.r * 1.55), x = m.x - w / 2, y = m.y + m.kind.r * 1.22 + 14;
   ctx.save();
   ctx.fillStyle = 'rgba(8,12,28,0.9)'; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.roundRect(x, y, w, 10, 5); ctx.fill(); ctx.stroke();

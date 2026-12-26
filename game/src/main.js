@@ -12,7 +12,7 @@ import { updateHero, swingAttack, drawHero } from './hero-combat.js';
 import { drawRoom, drawDarkness, LOUD_DOOR, QUIET_DOOR } from './render-room.js';
 import { drawMonsters } from './monsters-drawn-in-code.js';
 import { drawMinimap } from './minimap-explored.js';
-import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip } from './hud-health-inventory.js';
+import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip, drawGearScreen } from './hud-health-inventory.js';
 import { drawLoot, drawLootLabels, updateLoot, dropLoot, HEAL_COST_SCRAPS } from './loot-drops.js';
 import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle } from './hit-feedback.js';
 import { wakeWarden, updateWarden, drawWarden, drawSlamTelegraph, drawWardenHp } from './warden-wakes.js';
@@ -35,6 +35,7 @@ function newState(seed) {
     over: false, won: false, deathCause: '', started: false, paused: false,
     shake: 0, bellFlash: 0, pickupFlash: 0, wakeBanner: 0, wokeAt: -99,
     shotMode: SHOT, message: '', messageT: 0, swingFx: null, pendingRelic: null, ledger: null,
+    gearOpen: false, gearTitle: '', chooseRelics: [],
   };
   enterRoom(state, 0, true);
   return state;
@@ -117,7 +118,7 @@ function poseShot(state, shot) {
   const M = (kindIdx, x, y, hpFrac, telegraph) => {
     const kind = MONSTER_KINDS[kindIdx];
     return { kind, x, y, hp: Math.round(kind.hp * hpFrac), maxHp: kind.hp,
-             vx: 0, vy: 0, stun: 0, slow: 0, phase: x * 0.01, telegraph: telegraph || 0, flash: 0 };
+             vx: 0, vy: 0, stun: 0, slow: 0, frozen: 0, phase: x * 0.01, telegraph: telegraph || 0, flash: 0 };
   };
   const loot = (x, y, kind, amount, relic) =>
     ({ x, y, kind, amount: amount || 1, relic, bob: x * 0.02, vx: 0, vy: 0 });
@@ -134,17 +135,17 @@ function poseShot(state, shot) {
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [
-      M(2, 238, 392, 0.8, 0.4),      // brute west, wide silhouette
-      M(4, 614, 392, 0.4, 0.8),      // stalker frozen in the cone
-      M(3, 648, 500, 0.65, 0.9),     // lunger knocked back
+      M(2, 234, 448, 0.8, 0.4),      // brute west, clear floor around it
+      M(4, 632, 388, 0.4, 0.8),      // stalker TOLL-FROZEN in the cone
+      M(3, 664, 524, 0.65, 0.9),     // lunger knocked back, spread south-east
     ];
-    state.monsters[1].slow = 1.2; state.monsters[1].flash = 0.3;
+    state.monsters[1].frozen = 0.9; state.monsters[1].flash = 0.3;
     state.monsters[2].slow = 0.8; state.monsters[2].flash = 0.3;
-    state.loot = [loot(800, 530, 'relic', 1, relicById('frost-bell'))];
+    state.loot = [loot(818, 508, 'relic', 1, relicById('frost-bell'))];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 614, y: 378, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 622, y: 442, text: '28', crit: true, t: 0.78, dur: 0.85 },
+      { kind: 'dmg', x: 636, y: 292, text: '28', crit: true, t: 0.78, dur: 0.85 }, // crit in open space above the frozen foe
     ];
   } else if (shot === 'door') {
     // SMALL 1: floor 1 early choice, BELL 2/9, ember arc, one number.
@@ -157,14 +158,14 @@ function poseShot(state, shot) {
     state.hero.aimAngle = Math.atan2(372 - 402, 620 - 452);
     state.inventory = ['scrap-purse', 'quiet-shoes'].map(relicById);
     state.nextRelic = relicById('ember-hammer');
-    state.monsters = [M(0, 612, 362, 0.55, 0.7), M(1, 268, 330, 1, 0.6)];
+    state.monsters = [M(0, 632, 402, 0.55, 0.7), M(1, 268, 330, 1, 0.6)];
     state.monsters[0].flash = 0.3;
     state.loot = [loot(712, 500, 'relic', 1, relicById('ember-hammer')),
                   loot(330, 512, 'scrap', 4)];
     state.swingFx = { shape: 'arc', angle: state.hero.aimAngle, arc: 2.5, reach: 185, color: '#ff9a3c', t: 0.16, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 612, y: 352, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 612, y: 300, text: '24', crit: false, t: 0.7, dur: 0.85 },
+      { kind: 'star', x: 632, y: 392, t: 0.22, dur: 0.3 },
+      { kind: 'dmg', x: 632, y: 332, text: '24', crit: false, t: 0.7, dur: 0.85 },
     ];
   } else if (shot === 'upgrade') {
     // SMALL 2: floor 8 cleared — choose 1 of 3 relics, BELL 8/9, one crit.
@@ -177,16 +178,19 @@ function poseShot(state, shot) {
     state.hero.aimAngle = Math.atan2(390 - 428, 640 - 420);
     state.inventory = ['lantern-oil', 'iron-heart', 'scrap-purse', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('second-bell');
-    state.ledger = 'FLOOR 8 CLEARED · CHOOSE 1 RELIC';
-    state.monsters = [M(2, 636, 396, 0.35, 0.7)];
-    state.monsters[0].slow = 1.4; state.monsters[0].flash = 0.3;
-    state.loot = [loot(232, 516, 'relic', 1, relicById('ember-hammer')),
-                  loot(420, 536, 'relic', 1, relicById('scrap-magnet')),
-                  loot(608, 516, 'relic', 1, relicById('second-bell'))];
-    state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 250, color: '#aee9ff', t: 0.15, dur: 0.26 };
+    state.gearOpen = true;                       // GEAR SCREEN small
+    state.gearTitle = 'GEAR — FLOOR 8 CLEARED';
+    state.chooseRelics = ['ember-hammer', 'scrap-magnet', 'second-bell'].map(relicById);
+    state.hero.x = 336; state.hero.y = 478;
+    state.aim = { x: 212, y: 382 };
+    state.hero.aimAngle = Math.atan2(382 - 460, 212 - 336);
+    state.monsters = [M(2, 212, 382, 0.35, 0.7)]; // toll-frozen in the floodwater
+    state.monsters[0].frozen = 0.9; state.monsters[0].flash = 0.3;
+    state.loot = [loot(368, 542, 'relic', 1, relicById('second-bell'))];
+    state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 190, color: '#aee9ff', t: 0.15, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 636, y: 386, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 636, y: 318, text: '28', crit: true, t: 0.7, dur: 0.85 },
+      { kind: 'star', x: 212, y: 372, t: 0.22, dur: 0.3 },
+      { kind: 'dmg', x: 212, y: 296, text: '28', crit: true, t: 0.7, dur: 0.85 },
     ];
   } else if (shot === 'warden') {
     // SMALL 3: floor 9/9 boss — WARDEN AWAKE HP bar, slam ring, escape stair.
@@ -202,10 +206,10 @@ function poseShot(state, shot) {
     state.warden = { x: 752, y: 348, r: 62, hp: 214, speed: 86, awake: true, enterT: 1 };
     state.shockwave = { x: 512, y: 220, r: 300, t: 0.45 };
     state.wakeBanner = 0;
-    state.monsters = [M(0, 262, 384, 0.7, 0.8)];
+    state.monsters = [M(0, 252, 400, 0.7, 0.8)]; state.monsters[0].frozen = 0.9; // toll-frozen minion
     state.loot = [loot(636, 524, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 250, color: '#aee9ff', t: 0.13, dur: 0.26 };
-    state.fx = [{ kind: 'dmg', x: 636, y: 298, text: '28', crit: true, t: 0.7, dur: 0.85 }];
+    state.fx = [{ kind: 'dmg', x: 636, y: 252, text: '28', crit: true, t: 0.7, dur: 0.85 }];
   }
   return state;
 }
@@ -226,6 +230,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') heal();
   if (e.code === 'KeyG') muffle();
   if (e.code === 'KeyP') state.paused = !state.paused;
+  if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault();
+    state.gearOpen = !state.gearOpen; state.gearTitle = 'GEAR — FLOOR ' + state.floor + '/9';
+    state.chooseRelics = [state.nextRelic, relicForRoom(state.floor, state.roomIndex + 3, state.seed),
+                          relicForRoom(state.floor, state.roomIndex + 7, state.seed)]; }
   if (e.code === 'KeyM') say(state, toggleMute() ? 'Muted' : 'Sound on');
   if (e.code === 'KeyR') { state = newState(seedFromUrl()); state.started = true; }
 });
@@ -361,7 +369,8 @@ function draw() {
   drawWardenHp(ctx, state);
   drawLedger(ctx, state);
   drawHotbar(ctx, state); // polish4: caption+scale strip cut, scene owns frame
-  if (!SHOT) drawAimReticle(ctx, state);
+  drawAimReticle(ctx, state); // reticle in stills too: aim connecting is proof
+  drawGearScreen(ctx, state);
   if (state.wakeBanner > 0) {
     ctx.save();
     ctx.textAlign = 'center';
