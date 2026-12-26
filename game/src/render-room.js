@@ -19,41 +19,74 @@ export function drawRoom(ctx, state, time) {
   const B = room.biome;
   const rnd = seededRandom(room.rubbleSeed);
   ctx.fillStyle = B.wallDark; ctx.fillRect(0, 0, 1024, 640);
-  // ---- isometric diamond floor: warm terracotta stone, textured ----
-  const TW = 132, TH = 66;
-  for (let row = -1; row < 12; row++) for (let col = -1; col < 10; col++) {
-    const cx = col * TW + (row % 2 ? TW / 2 : 0), cy = 118 + row * (TH / 2);
+  // ---- isometric diamond floor: textured stone, baked torchlight ----
+  // polish7 re-skin: smaller tiles, per-tile blotch/speckle/bevel/inset,
+  // warm pools baked per tile from braziers+bell+lantern, cool shadow
+  // where no torch reaches — the flat-vector fill is gone.
+  const TW = 104, TH = 52;
+  const lights = [[104, 250, 330, 1.0], [884, 230, 330, 1.0], [512, 320, 430, 0.85],
+                  [state.hero.x, state.hero.y, 330, 0.9]];
+  for (let row = -1; row < 15; row++) for (let col = -1; col < 12; col++) {
+    const cx = col * TW + (row % 2 ? TW / 2 : 0), cy = 104 + row * (TH / 2);
     const v = rnd();
-    const base = B.tiles[Math.floor(v * B.tiles.length)];
-    // diamond with top-light gradient (lit crown, shaded skirt)
-    const g = ctx.createLinearGradient(cx, cy - TH / 2, cx, cy + TH / 2);
-    g.addColorStop(0, shade(base, 26)); g.addColorStop(0.55, base); g.addColorStop(1, shade(base, -34));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - TH / 2); ctx.lineTo(cx + TW / 2, cy);
-    ctx.lineTo(cx, cy + TH / 2); ctx.lineTo(cx - TW / 2, cy);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(24,12,8,0.9)'; ctx.lineWidth = 3; ctx.stroke();
-    // inner bevel diamond
-    ctx.strokeStyle = 'rgba(255,214,160,0.20)'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - TH / 2 + 8); ctx.lineTo(cx + TW / 2 - 14, cy);
-    ctx.lineTo(cx, cy + TH / 2 - 8); ctx.lineTo(cx - TW / 2 + 14, cy);
-    ctx.closePath(); ctx.stroke();
-    // stone texture: speckles + pits, deterministic per tile
-    for (let i = 0; i < 7; i++) {
-      const px = cx + (rnd() - 0.5) * TW * 0.62, py = cy + (rnd() - 0.5) * TH * 0.5;
-      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,220,180,0.16)' : 'rgba(30,16,10,0.22)';
-      ctx.beginPath(); ctx.ellipse(px, py, 2 + rnd() * 4, 1.4 + rnd() * 2, 0, 0, 7); ctx.fill();
+    const base = shade(B.tiles[Math.floor(v * B.tiles.length)], ((row + col) % 2 ? 13 : -13));
+    const dia = () => { ctx.beginPath();
+      ctx.moveTo(cx, cy - TH / 2); ctx.lineTo(cx + TW / 2, cy);
+      ctx.lineTo(cx, cy + TH / 2); ctx.lineTo(cx - TW / 2, cy); ctx.closePath(); };
+    const g = ctx.createLinearGradient(cx - TW / 2, cy - TH / 2, cx + TW / 2, cy + TH / 2);
+    g.addColorStop(0, shade(base, 50)); g.addColorStop(0.5, shade(base, 8)); g.addColorStop(1, shade(base, -54));
+    ctx.fillStyle = g; dia(); ctx.fill();
+    ctx.save(); dia(); ctx.clip();
+    // painterly blotches: large soft value patches, not flat fill
+    for (let i = 0; i < 4; i++) {
+      const px = cx + (rnd() - 0.5) * TW * 0.8, py = cy + (rnd() - 0.5) * TH * 0.8;
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,226,190,' + (0.05 + rnd() * 0.10) + ')'
+                                  : 'rgba(26,14,10,' + (0.06 + rnd() * 0.13) + ')';
+      ctx.beginPath(); ctx.ellipse(px, py, 14 + rnd() * 26, 6 + rnd() * 11, rnd() * 0.8 - 0.4, 0, 7); ctx.fill();
     }
-    if (v > 0.9) { // teal diamond inlay, sparse
+    // speckle grain
+    for (let i = 0; i < 16; i++) {
+      const px = cx + (rnd() - 0.5) * TW * 0.9, py = cy + (rnd() - 0.5) * TH * 0.85;
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,224,186,0.20)' : 'rgba(24,12,8,0.26)';
+      ctx.beginPath(); ctx.ellipse(px, py, 1.2 + rnd() * 3.2, 0.9 + rnd() * 1.8, 0, 0, 7); ctx.fill();
+    }
+    // baked light: warm pool vs cool shadow, per tile
+    let warm = 0;
+    for (const [lx, ly, lr, la] of lights) {
+      const d = Math.hypot(cx - lx, (cy - ly) * 1.7);
+      warm += la * Math.max(0, 1 - d / lr) ** 1.6;
+    }
+    warm = Math.min(1.15, warm);
+    if (warm > 0.03) { ctx.fillStyle = 'rgba(255,176,92,' + (warm * 0.46) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
+    if (warm < 0.55) { ctx.fillStyle = 'rgba(24,34,72,' + ((0.55 - warm) * 0.55) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
+    ctx.restore();
+    // grout + bevel: lit NW edges, shadowed SE edges (tile has thickness)
+    ctx.strokeStyle = 'rgba(18,9,6,0.95)'; ctx.lineWidth = 3; dia(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,228,196,0.38)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - TW / 2 + 3, cy); ctx.lineTo(cx, cy - TH / 2 + 2); ctx.lineTo(cx + TW / 2 - 3, cy); ctx.stroke();
+    ctx.strokeStyle = 'rgba(10,5,4,0.55)';
+    ctx.beginPath(); ctx.moveTo(cx - TW / 2 + 3, cy); ctx.lineTo(cx, cy + TH / 2 - 2); ctx.lineTo(cx + TW / 2 - 3, cy); ctx.stroke();
+    // inset diamond pattern on many tiles (glazed/stamped stone)
+    if (v > 0.55) {
+      ctx.strokeStyle = 'rgba(30,16,10,0.40)'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - TH / 2 + 9); ctx.lineTo(cx + TW / 2 - 17, cy);
+      ctx.lineTo(cx, cy + TH / 2 - 9); ctx.lineTo(cx - TW / 2 + 17, cy);
+      ctx.closePath(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,226,190,0.16)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - TH / 2 + 12); ctx.lineTo(cx + TW / 2 - 20, cy);
+      ctx.lineTo(cx, cy + TH / 2 - 12); ctx.lineTo(cx - TW / 2 + 20, cy);
+      ctx.closePath(); ctx.stroke();
+    }
+    if (v > 0.93) { // teal diamond inlay, sparse
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
-      ctx.strokeStyle = 'rgba(120,220,205,0.55)'; ctx.lineWidth = 3; ctx.strokeRect(-11, -11, 22, 22);
-      ctx.fillStyle = 'rgba(255,205,110,0.7)'; ctx.fillRect(-4, -4, 8, 8); ctx.restore();
-    } else if (v > 0.8) { // hairline crack
-      ctx.strokeStyle = 'rgba(24,12,8,0.65)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cx - 26, cy - 8); ctx.lineTo(cx - 4, cy + 4); ctx.lineTo(cx + 20, cy - 2);
-      ctx.moveTo(cx - 4, cy + 4); ctx.lineTo(cx + 6, cy + 16); ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,220,205,0.6)'; ctx.lineWidth = 3; ctx.strokeRect(-10, -10, 20, 20);
+      ctx.fillStyle = 'rgba(255,205,110,0.75)'; ctx.fillRect(-3.5, -3.5, 7, 7); ctx.restore();
+    } else if (v > 0.84) { // hairline crack
+      ctx.strokeStyle = 'rgba(20,10,6,0.7)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(cx - 24, cy - 6); ctx.lineTo(cx - 3, cy + 3); ctx.lineTo(cx + 19, cy - 2);
+      ctx.moveTo(cx - 3, cy + 3); ctx.lineTo(cx + 5, cy + 13); ctx.stroke();
     }
   }
   // warm/cool floor washes so floor is lit, not flat
@@ -108,14 +141,42 @@ function drawWalls(ctx, time, B) {
   const grad = ctx.createLinearGradient(0, 0, 0, 150);
   grad.addColorStop(0, B.wall); grad.addColorStop(0.7, shade(B.wall, -22)); grad.addColorStop(1, B.wallDark);
   ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 132);
+  const wrnd = seededRandom(9917);
   for (let row = 0; row < 4; row++) {
     const y = row * 34;
     for (let x = -40 + (row % 2) * 46; x < 1024; x += 92) {
-      ctx.fillStyle = (row + x) % 3 ? 'rgba(255,220,180,0.07)' : 'rgba(0,0,0,0.14)';
-      ctx.fillRect(x + 3, y + 3, 86, 28);
-      ctx.fillStyle = 'rgba(255,224,190,0.20)'; ctx.fillRect(x + 3, y + 3, 86, 4);
-      ctx.strokeStyle = 'rgba(6,10,24,0.7)'; ctx.lineWidth = 2.5; ctx.strokeRect(x + 3, y + 3, 86, 28);
+      const bv = wrnd();
+      const bg = ctx.createLinearGradient(x, y, x + 92, y + 34);
+      bg.addColorStop(0, shade(B.wall, 16 + bv * 30 - 15));
+      bg.addColorStop(1, shade(B.wall, -30 - bv * 22));
+      ctx.fillStyle = bg; ctx.fillRect(x + 3, y + 3, 86, 28);
+      for (let i = 0; i < 7; i++) { // stone grain + pits per brick
+        ctx.fillStyle = wrnd() < 0.5 ? 'rgba(255,226,196,0.15)' : 'rgba(12,7,5,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(x + 8 + wrnd() * 76, y + 6 + wrnd() * 22, 1.5 + wrnd() * 4, 1 + wrnd() * 2.2, 0, 0, 7);
+        ctx.fill();
+      }
+      if (bv > 0.78) { // damp stain streak running down the brick
+        const sx2 = x + 14 + wrnd() * 60;
+        const st = ctx.createLinearGradient(0, y, 0, y + 90);
+        st.addColorStop(0, 'rgba(14,18,26,0.4)'); st.addColorStop(1, 'rgba(14,18,26,0)');
+        ctx.fillStyle = st; ctx.fillRect(sx2, y + 3, 7 + wrnd() * 8, 90);
+      }
+      ctx.fillStyle = 'rgba(255,228,198,0.28)'; ctx.fillRect(x + 3, y + 3, 86, 3.5);
+      ctx.fillStyle = 'rgba(8,4,4,0.5)'; ctx.fillRect(x + 3, y + 27.5, 86, 3.5);
+      ctx.strokeStyle = 'rgba(10,6,5,0.85)'; ctx.lineWidth = 2.5; ctx.strokeRect(x + 3, y + 3, 86, 28);
     }
+  }
+  // torch glow pools ON the wall (warm) + cool falloff at the ends
+  for (const [gx, gy] of [[104, 200], [884, 182], [512, 150]]) {
+    const gg = ctx.createRadialGradient(gx, gy, 8, gx, gy, 260);
+    gg.addColorStop(0, 'rgba(255,178,96,0.34)'); gg.addColorStop(1, 'rgba(255,178,96,0)');
+    ctx.fillStyle = gg; ctx.fillRect(0, 0, 1024, 170);
+  }
+  for (const ex of [0, 1024]) {
+    const eg = ctx.createRadialGradient(ex, 60, 10, ex, 60, 380);
+    eg.addColorStop(0, 'rgba(16,24,52,0.5)'); eg.addColorStop(1, 'rgba(16,24,52,0)');
+    ctx.fillStyle = eg; ctx.fillRect(0, 0, 1024, 170);
   }
   // ledge / cornice with lit top face + shadow under
   ctx.fillStyle = shade(B.wall, 18); ctx.fillRect(0, 126, 1024, 12);
@@ -138,16 +199,6 @@ function drawWalls(ctx, time, B) {
     }
     ctx.strokeStyle = 'rgba(255,205,110,0.45)'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(x1, 150); ctx.lineTo(x1, 640); ctx.stroke();
-    ctx.restore();
-  }
-  // hanging banners with bell sigil between pillars
-  for (const bx of [348, 612]) {
-    ctx.save();
-    ctx.fillStyle = B.banner; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(bx, 96); ctx.lineTo(bx + 52, 96); ctx.lineTo(bx + 52, 176);
-    ctx.lineTo(bx + 26, 158); ctx.lineTo(bx, 176); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(bx + 6, 96, 10, 74);
-    drawBellIcon(ctx, bx + 26, 128, 1.05, '#ffb340');
     ctx.restore();
   }
 }
@@ -216,11 +267,11 @@ function drawArch(ctx, state) {
 }
 
 function drawBellProp(ctx, state, time) {
-  const cx = 512, top = 142, sway = Math.sin(time * 1.3) * (2 + state.bell);
+  const cx = 512, top = 116, sway = Math.sin(time * 1.3) * (2 + state.bell);
   ctx.save();
   ctx.strokeStyle = '#aebfe2'; ctx.lineWidth = 6; ctx.setLineDash([10, 7]);
   ctx.beginPath(); ctx.moveTo(cx, 96); ctx.lineTo(cx + sway, top); ctx.stroke(); ctx.setLineDash([]);
-  ctx.translate(cx + sway, top); ctx.rotate(Math.sin(time * 1.3) * 0.02 * (1 + state.bell * 0.4));
+  ctx.translate(cx + sway, top); ctx.scale(0.74, 0.74); ctx.rotate(Math.sin(time * 1.3) * 0.02 * (1 + state.bell * 0.4));
   const grad = ctx.createLinearGradient(-64, 0, 64, 0);
   grad.addColorStop(0, '#7a4c0e'); grad.addColorStop(0.35, '#e89a28'); grad.addColorStop(0.52, '#ffe9b0');
   grad.addColorStop(0.68, '#ffb340'); grad.addColorStop(1, '#7a4c0e');
@@ -389,11 +440,11 @@ function drawBraziers(ctx, time) {
 // one as the bell tolls — the room itself shows the Warden waking.
 function drawStatues(ctx, state, time) {
   for (const sx of [372, 636]) {
-    ctx.save(); ctx.translate(sx, 302);
+    ctx.save(); ctx.translate(sx, 310); ctx.scale(0.92, 0.92);
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath(); ctx.ellipse(0, 66, 40, 11, 0, 0, 7); ctx.fill();
     const g = ctx.createLinearGradient(-30, -70, 30, 66);
-    g.addColorStop(0, '#a07a5c'); g.addColorStop(0.55, '#71543f'); g.addColorStop(1, '#463326');
+    g.addColorStop(0, '#8a7460'); g.addColorStop(0.45, '#5f4c3c'); g.addColorStop(1, '#33271e');
     ctx.fillStyle = g; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(0, -78);
@@ -403,6 +454,15 @@ function drawStatues(ctx, state, time) {
     ctx.quadraticCurveTo(-38, 40, -36, -6);
     ctx.quadraticCurveTo(-34, -70, 0, -78);
     ctx.closePath(); ctx.fill(); ctx.stroke();
+    // shoulders + stone hands on knees: a seated figure, not a ghost
+    ctx.fillStyle = 'rgba(20,13,9,0.35)';
+    ctx.beginPath(); ctx.ellipse(-24, -22, 13, 20, 0.4, 0, 7); ctx.ellipse(24, -22, 13, 20, -0.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#6e5844'; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 3;
+    for (const hx of [-19, 19]) { ctx.beginPath(); ctx.ellipse(hx, 34, 10, 8, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+    for (let i = 0; i < 14; i++) { // weathered stone speckle
+      ctx.fillStyle = i % 2 ? 'rgba(255,236,205,0.14)' : 'rgba(10,6,4,0.25)';
+      ctx.beginPath(); ctx.ellipse(Math.sin(i * 47.9) * 26, -52 + (i * 37 % 104), 3.6, 2.2, 0.4, 0, 7); ctx.fill();
+    }
     // robe folds + torch rim
     ctx.strokeStyle = 'rgba(20,10,6,0.55)'; ctx.lineWidth = 3;
     for (const fx of [-16, 0, 16]) { ctx.beginPath(); ctx.moveTo(fx, -6); ctx.quadraticCurveTo(fx * 1.3, 30, fx * 1.5, 62); ctx.stroke(); }
@@ -437,7 +497,7 @@ export function drawDarkness(ctx, state, time) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, 1024, 640);
   ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7, true);
-  ctx.fillStyle = 'rgba(8,4,6,0.34)'; ctx.fill('evenodd');
+  ctx.fillStyle = 'rgba(8,4,6,0.20)'; ctx.fill('evenodd');
   const grad = ctx.createRadialGradient(state.hero.x, state.hero.y - 10, 30, state.hero.x, state.hero.y - 10, lightR);
   grad.addColorStop(0, 'rgba(255,195,100,0.30)'); grad.addColorStop(0.55, 'rgba(255,165,70,0.12)');
   grad.addColorStop(1, 'rgba(255,140,50,0)');

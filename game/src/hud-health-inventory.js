@@ -7,7 +7,7 @@ import { roundRect } from './bell-counter.js';
 import { drawScrapIcon, drawBellIcon } from './door-choice.js';
 
 export function drawHealthPlate(ctx, state) {
-  const x = 806, y = 10, w = 206, h = 62, hero = state.hero;
+  const x = 806, y = 10, w = 206, h = 56, hero = state.hero;
   ctx.save();
   ctx.fillStyle = 'rgba(8,12,28,0.92)';
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
@@ -77,52 +77,41 @@ const ICON_DRAW = {
     ctx.closePath(); ctx.fill(); },
 };
 
-// Slim named hotbar along the foot: 4 gear slots (icon + name + priced
-// tag, swing gear highlighted as ACTIVE) plus the scrap purse chip whose
-// price buys silence. One strip replaces the old gear plate + tile grid,
-// so the room, not panels, fills the frame.
+// Icon-only hotbar (polish7 declutter): 4 gear slots + scrap count, no
+// names/tags on the cover — names + effects live on the gear screen.
+// Small dark plate bottom-centre, like a real action bar.
 export function drawHotbar(ctx, state) {
-  const y = 586, h = 46, slotW = 158, gap = 5, chipW = 138;
-  const totalW = chipW + gap + 4 * slotW + 3 * gap;
-  const x = 124;
+  const slot = 46, gap = 6, n = 5;
+  const w = n * slot + (n - 1) * gap + 20, h = slot + 16;
+  const x = (1024 - w) / 2, y = 640 - h - 10;
   ctx.save();
-  // scrap purse chip: count + what silence costs, priced
-  ctx.fillStyle = 'rgba(8,12,28,0.92)';
-  ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.5;
-  roundRect(ctx, x, y, chipW, h, 12); ctx.fill(); ctx.stroke();
-  drawScrapIcon(ctx, x + 20, y + 23, 0.85, '#ffd94d');
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 18px system-ui, sans-serif';
-  ctx.fillText(state.scraps + ' SCRAPS', x + 38, y + 16);
-  ctx.fillStyle = '#b8f1e8';
-  ctx.font = '800 15px system-ui, sans-serif';
-  ctx.fillText('-1 RING: 12', x + 38, y + 35);
+  ctx.fillStyle = 'rgba(8,10,24,0.88)';
+  ctx.strokeStyle = 'rgba(255,223,158,0.5)'; ctx.lineWidth = 2;
+  roundRect(ctx, x, y, w, h, 12); ctx.fill(); ctx.stroke();
   for (let i = 0; i < 4; i++) {
-    const tx = x + chipW + gap + i * (slotW + gap);
+    const tx = x + 10 + i * (slot + gap), ty = y + 8;
     const item = state.inventory[i];
     const active = !!(item && item.swing);
-    ctx.fillStyle = active ? 'rgba(58,36,3,0.95)' : 'rgba(8,12,28,0.92)';
-    ctx.strokeStyle = active ? '#ffb340' : 'rgba(184,241,232,0.45)';
-    ctx.lineWidth = active ? 3.5 : 2;
-    roundRect(ctx, tx, y, slotW, h, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = active ? 'rgba(74,44,8,0.95)' : 'rgba(22,30,54,0.92)';
+    ctx.strokeStyle = active ? '#ffb340' : 'rgba(184,241,232,0.4)';
+    ctx.lineWidth = active ? 3 : 1.8;
+    roundRect(ctx, tx, ty, slot, slot, 9); ctx.fill(); ctx.stroke();
     if (item && ICON_DRAW[item.icon]) {
-      ctx.save(); ctx.translate(tx + 24, y + 23); ctx.scale(0.8, 0.8);
+      ctx.save(); ctx.translate(tx + slot / 2, ty + slot / 2); ctx.scale(0.92, 0.92);
       ICON_DRAW[item.icon](ctx, 0, 0); ctx.restore();
-      ctx.fillStyle = active ? '#ffdf9e' : '#ffffff';
-      ctx.font = '900 15px system-ui, sans-serif';
-      ctx.fillText(item.name, tx + 44, y + 16);
-      ctx.fillStyle = '#b8f1e8';
-      ctx.font = '800 13px system-ui, sans-serif';
-      ctx.fillText(active ? '★ ' + (item.tag || '') : (item.tag || item.blurb), tx + 44, y + 35);
-    } else {
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(tx + 24, y + 23, 11, 0, 7); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.4)';
-      ctx.font = '800 14px system-ui, sans-serif';
-      ctx.fillText('empty slot', tx + 44, y + 23);
     }
+    ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = '800 11px system-ui, sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText(String(i + 1), tx + 5, ty + 4);
   }
+  const sx = x + 10 + 4 * (slot + gap), sy = y + 8;
+  ctx.fillStyle = 'rgba(22,30,54,0.92)';
+  ctx.strokeStyle = 'rgba(255,217,77,0.55)'; ctx.lineWidth = 1.8;
+  roundRect(ctx, sx, sy, slot, slot, 9); ctx.fill(); ctx.stroke();
+  drawScrapIcon(ctx, sx + slot / 2, sy + 17, 0.72, '#ffd94d');
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 15px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(state.scraps), sx + slot / 2, sy + 37);
   ctx.restore();
 }
 

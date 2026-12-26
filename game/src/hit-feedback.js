@@ -98,12 +98,12 @@ export function drawAimReticle(ctx, state) {
   const { x, y } = state.aim;
   ctx.save();
   ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(x - 24, y); ctx.lineTo(x - 8, y);
-  ctx.moveTo(x + 8, y); ctx.lineTo(x + 24, y);
-  ctx.moveTo(x, y - 24); ctx.lineTo(x, y - 8);
-  ctx.moveTo(x, y + 8); ctx.lineTo(x, y + 24);
+  ctx.moveTo(x - 15, y); ctx.lineTo(x - 5, y);
+  ctx.moveTo(x + 5, y); ctx.lineTo(x + 15, y);
+  ctx.moveTo(x, y - 15); ctx.lineTo(x, y - 5);
+  ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 15);
   ctx.stroke();
   ctx.fillStyle = '#ffb340';
   ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();

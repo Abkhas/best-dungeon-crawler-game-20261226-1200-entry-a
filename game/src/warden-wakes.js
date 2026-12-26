@@ -53,7 +53,7 @@ export function drawWarden(ctx, state, time) {
   grad.addColorStop(0.55, '#34245e');
   grad.addColorStop(1, '#181030');
   ctx.fillStyle = grad;
-  ctx.strokeStyle = w.awake ? '#e34fd0' : 'rgba(227,79,208,0.75)';
+  ctx.strokeStyle = w.awake ? 'rgba(227,79,208,0.9)' : 'rgba(16,8,28,0.95)';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(0, -98);
@@ -79,6 +79,18 @@ export function drawWarden(ctx, state, time) {
   ctx.beginPath(); ctx.moveTo(56, -58); ctx.quadraticCurveTo(64, 10, 48, 82); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
   ctx.beginPath(); ctx.ellipse(-24, -6, 18, 62, 0.18, 0, 7); ctx.fill();
+  // cloak folds + worn speckle: shaded cloth, not flat purple
+  ctx.strokeStyle = 'rgba(10,6,24,0.6)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (const fx of [-38, -16, 14, 38]) {
+    ctx.beginPath(); ctx.moveTo(fx * 0.6, -30);
+    ctx.quadraticCurveTo(fx, 26, fx * 1.1, 82); ctx.stroke();
+  }
+  for (let i = 0; i < 22; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(220,180,255,0.13)' : 'rgba(6,4,16,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(Math.sin(i * 41.3) * 46, -40 + (i * 53 % 118), 4.5, 2.8, 0.5, 0, 7);
+    ctx.fill();
+  }
   // pale bell-mask face with horns: readable face, not a void
   ctx.strokeStyle = '#e8e2cc'; ctx.lineWidth = 9; ctx.lineCap = 'round';
   for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 26, -88);
@@ -87,6 +99,9 @@ export function drawWarden(ctx, state, time) {
   ctx.beginPath(); ctx.ellipse(0, -58, 31, 38, 0, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(120,90,160,0.35)';
   ctx.beginPath(); ctx.ellipse(12, -52, 15, 30, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(70,52,40,0.75)'; ctx.lineWidth = 2.2; // mask cracks
+  ctx.beginPath(); ctx.moveTo(8, -92); ctx.lineTo(3, -74); ctx.lineTo(10, -60);
+  ctx.moveTo(-16, -84); ctx.lineTo(-11, -68); ctx.stroke();
   // fanged grin carved in the mask
   ctx.strokeStyle = '#241243'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(0, -38, 17, 0.25, Math.PI - 0.25); ctx.stroke();
@@ -104,13 +119,13 @@ export function drawWarden(ctx, state, time) {
     ctx.strokeStyle = '#5c3a86'; ctx.lineWidth = 19; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-52, -20);
-    ctx.quadraticCurveTo(-104, -64, -96, -118);
+    ctx.quadraticCurveTo(-102, -52, -92, -92);
     ctx.stroke();
     ctx.strokeStyle = '#b8f1e8'; ctx.lineWidth = 4.5;
     for (let c = -1; c <= 1; c++) {
       ctx.beginPath();
-      ctx.moveTo(-96 + c * 10, -118);
-      ctx.lineTo(-102 + c * 15, -142);
+      ctx.moveTo(-92 + c * 10, -92);
+      ctx.lineTo(-98 + c * 15, -114);
       ctx.stroke();
     }
   }

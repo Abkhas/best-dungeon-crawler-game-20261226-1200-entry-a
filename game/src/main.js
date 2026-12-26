@@ -4,14 +4,14 @@
 // gear that rewrites your swing, loot, descend, escape or fall.
 // WASD/arrows move, mouse aim, click/space attack, Shift dash, E door,
 // F heal for 10 scraps, G silence (-1 ring for 12 scraps), P pause, M mute, R restart.
-import { drawBellCounter, ringBell, wardenThreshold, roundRect } from './bell-counter.js';
+import { drawBellCounter, drawBellDebt, ringBell, wardenThreshold, roundRect } from './bell-counter.js';
 import { generateFloor, descendStair, seededRandom, TOTAL_ROOMS, FLOORS, ROOMS_PER_FLOOR, FLOOR_NAMES } from './floor-rooms.js';
 import { RELICS, relicById, relicForRoom } from './relic-table.js';
 import { spawnMonsters, updateMonsters, MONSTER_KINDS } from './monster-ai.js';
 import { updateHero, swingAttack, drawHero } from './hero-combat.js';
 import { drawRoom, drawDarkness, LOUD_DOOR, QUIET_DOOR } from './render-room.js';
 import { drawMonsters } from './monsters-drawn-in-code.js';
-import { drawMinimap } from './minimap-explored.js';
+import { drawMinimap, drawFloorMap } from './minimap-explored.js';
 import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip, drawGearScreen } from './hud-health-inventory.js';
 import { drawLoot, drawLootLabels, updateLoot, dropLoot, HEAL_COST_SCRAPS } from './loot-drops.js';
 import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle } from './hit-feedback.js';
@@ -35,7 +35,7 @@ function newState(seed) {
     over: false, won: false, deathCause: '', started: false, paused: false,
     shake: 0, bellFlash: 0, pickupFlash: 0, wakeBanner: 0, wokeAt: -99,
     shotMode: SHOT, message: '', messageT: 0, swingFx: null, pendingRelic: null, ledger: null,
-    gearOpen: false, gearTitle: '', chooseRelics: [],
+    gearOpen: false, gearTitle: '', chooseRelics: [], bellDebt: 0, mapOpen: false,
   };
   enterRoom(state, 0, true);
   return state;
@@ -106,6 +106,18 @@ function useStair(state) {
   } else {
     say(state, 'FLOOR ' + state.floor + '/' + FLOORS + ' — ' + FLOOR_NAMES[state.floor - 1]);
     enterRoom(state, 0);
+    if (state.bellDebt > 0) { // the debt comes due: tolled foes were waiting
+      const rnd = seededRandom(state.seed + state.floor * 31337);
+      for (let i = 0; i < state.bellDebt; i++) {
+        const kind = MONSTER_KINDS[i % MONSTER_KINDS.length];
+        const hp = Math.round(kind.hp * 1.15);
+        state.monsters.push({ kind, x: 560 + rnd() * 300, y: 240 + rnd() * 260,
+          hp, maxHp: hp, vx: 0, vy: 0, stun: 0, slow: 0, frozen: 0,
+          phase: rnd() * 6.28, telegraph: 0, flash: 0 });
+      }
+      say(state, 'BELL-DEBT DUE — ' + state.bellDebt + ' tolled foes were waiting below!');
+      state.bellDebt = 0;
+    }
     state.hero.x = 240; state.hero.y = 420;
     sfx.door();
   }
@@ -127,7 +139,7 @@ function poseShot(state, shot) {
     // 3 big foes, priced doors on their arches, statues waking, toll cracks.
     state.floor = 5; state.rooms = generateFloor(5, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
-    state.bell = 7; state.scraps = 17;
+    state.bell = 7; state.scraps = 17; state.bellDebt = 2;
     state.hero.x = 408; state.hero.y = 430; state.hero.hp = 62; state.hero.swingT = 0.15;
     state.hero.walkPhase = 2.1;
     state.aim = { x: 640, y: 380 };
@@ -135,38 +147,31 @@ function poseShot(state, shot) {
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [
-      M(2, 234, 448, 0.8, 0.4),      // brute west, clear floor around it
+      M(2, 252, 462, 0.8, 0.4),      // brute west, clear floor around it
       M(4, 632, 388, 0.4, 0.8),      // stalker TOLL-FROZEN in the cone
       M(3, 664, 524, 0.65, 0.9),     // lunger knocked back, spread south-east
     ];
     state.monsters[1].frozen = 0.9; state.monsters[1].flash = 0.3;
     state.monsters[2].slow = 0.8; state.monsters[2].flash = 0.3;
-    state.loot = [loot(818, 508, 'relic', 1, relicById('frost-bell'))];
+    state.loot = [loot(800, 530, 'relic', 1, relicById('frost-bell'))];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 614, y: 378, t: 0.22, dur: 0.3 },
       { kind: 'dmg', x: 636, y: 292, text: '28', crit: true, t: 0.78, dur: 0.85 }, // crit in open space above the frozen foe
     ];
-  } else if (shot === 'door') {
-    // SMALL 1: floor 1 early choice, BELL 2/9, ember arc, one number.
-    state.floor = 1; state.rooms = generateFloor(1, state.seed);
-    state.roomIndex = 2; state.explored = new Set([0, 1, 2]);
-    state.bell = 2; state.scraps = 9;
-    state.hero.x = 452; state.hero.y = 420; state.hero.hp = 74; state.hero.swingT = 0.16;
-    state.hero.walkPhase = 1.2;
-    state.aim = { x: 620, y: 372 };
-    state.hero.aimAngle = Math.atan2(372 - 402, 620 - 452);
-    state.inventory = ['scrap-purse', 'quiet-shoes'].map(relicById);
-    state.nextRelic = relicById('ember-hammer');
-    state.monsters = [M(0, 632, 402, 0.55, 0.7), M(1, 268, 330, 1, 0.6)];
-    state.monsters[0].flash = 0.3;
-    state.loot = [loot(712, 500, 'relic', 1, relicById('ember-hammer')),
-                  loot(330, 512, 'scrap', 4)];
-    state.swingFx = { shape: 'arc', angle: state.hero.aimAngle, arc: 2.5, reach: 185, color: '#ff9a3c', t: 0.16, dur: 0.26 };
-    state.fx = [
-      { kind: 'star', x: 632, y: 392, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 632, y: 332, text: '24', crit: false, t: 0.7, dur: 0.85 },
-    ];
+  } else if (shot === 'explore') {
+    // SMALL 1: exploration proof — floor map (key V), room-to-room loop:
+    // 6 rooms walked warm, next room's foes previewed, stair ahead,
+    // bell-debt waiting below. Same run state as the cover.
+    state.floor = 5; state.rooms = generateFloor(5, state.seed);
+    state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
+    state.bell = 7; state.scraps = 17; state.bellDebt = 2;
+    state.hero.x = 408; state.hero.y = 430; state.hero.hp = 62;
+    state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
+    state.nextRelic = relicById('frost-bell');
+    state.mapOpen = true;
+    state.monsters = [M(2, 252, 462, 0.8, 0.4), M(4, 632, 388, 0.4, 0.8)];
+    state.monsters[1].frozen = 0.9;
   } else if (shot === 'upgrade') {
     // SMALL 2: floor 8 cleared — choose 1 of 3 relics, BELL 8/9, one crit.
     state.floor = 8; state.rooms = generateFloor(8, state.seed);
@@ -179,7 +184,7 @@ function poseShot(state, shot) {
     state.inventory = ['lantern-oil', 'iron-heart', 'scrap-purse', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('second-bell');
     state.gearOpen = true;                       // GEAR SCREEN small
-    state.gearTitle = 'GEAR — FLOOR 8 CLEARED';
+    state.gearTitle = 'GEAR THAT CHANGES THE FIGHT';
     state.chooseRelics = ['ember-hammer', 'scrap-magnet', 'second-bell'].map(relicById);
     state.hero.x = 336; state.hero.y = 478;
     state.aim = { x: 212, y: 382 };
@@ -231,9 +236,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG') muffle();
   if (e.code === 'KeyP') state.paused = !state.paused;
   if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault();
-    state.gearOpen = !state.gearOpen; state.gearTitle = 'GEAR — FLOOR ' + state.floor + '/9';
+    state.gearOpen = !state.gearOpen; state.gearTitle = 'GEAR THAT CHANGES THE FIGHT';
     state.chooseRelics = [state.nextRelic, relicForRoom(state.floor, state.roomIndex + 3, state.seed),
                           relicForRoom(state.floor, state.roomIndex + 7, state.seed)]; }
+  if (e.code === 'KeyV') state.mapOpen = !state.mapOpen;
   if (e.code === 'KeyM') say(state, toggleMute() ? 'Muted' : 'Sound on');
   if (e.code === 'KeyR') { state = newState(seedFromUrl()); state.started = true; }
 });
@@ -358,19 +364,24 @@ function draw() {
   drawLootLabels(ctx, state, time);
   // priced door tags above the darkness: the decision always pops
   // tags sit over their doors: the priced choice where it acts
-  drawDoorTag(ctx, 792, 208, priceLoudDoor(state.nextRelic),
-    Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170);
-  drawDoorTag(ctx, 8, 372, priceQuietDoor(state.floor),
-    Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170);
+  const nextRoom = state.rooms[state.roomIndex + 1];
+  drawDoorTag(ctx, 800, 226, priceLoudDoor(state.nextRelic),
+    Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170,
+    nextRoom ? nextRoom.monsterCount : 0);
+  drawDoorTag(ctx, 16, 386, priceQuietDoor(state.floor),
+    Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170,
+    nextRoom ? nextRoom.monsterCount : 0);
   // HUD plates above darkness, same anchors every shot
   drawMinimap(ctx, state, time);
   drawBellCounter(ctx, state);
   drawHealthPlate(ctx, state);
+  drawBellDebt(ctx, state);
   drawWardenHp(ctx, state);
   drawLedger(ctx, state);
   drawHotbar(ctx, state); // polish4: caption+scale strip cut, scene owns frame
   drawAimReticle(ctx, state); // reticle in stills too: aim connecting is proof
   drawGearScreen(ctx, state);
+  drawFloorMap(ctx, state, time);
   if (state.wakeBanner > 0) {
     ctx.save();
     ctx.textAlign = 'center';

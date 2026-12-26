@@ -67,7 +67,7 @@ export function drawHero(ctx, state, time) {
   const swingP = hero.swingT > 0 ? 1 - hero.swingT / 0.26 : 0;
   ctx.save();
   ctx.translate(hero.x, hero.y + bob);
-  ctx.scale(1.15, 1.15); // polish6: ~20% smaller, floor breathes
+  ctx.scale(1.3, 1.3); // polish7: hero LARGE, never shrunk
   // shadow + bone-cyan ground ring: hero separates from monsters at 384
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.beginPath(); ctx.ellipse(16, 56, 52, 13, 0.12, 0, 7); ctx.fill(); // cast shadow, torch NW
@@ -101,6 +101,12 @@ export function drawHero(ctx, state, time) {
     ctx.beginPath(); ctx.moveTo(fx * 0.55, -34);
     ctx.quadraticCurveTo(fx, 8, fx * 0.9, 48); ctx.stroke();
   }
+  // woven-cloth texture: deterministic speckle over the cloak
+  for (let i = 0; i < 26; i++) {
+    const tx2 = Math.sin(i * 37.7) * 40, ty2 = -44 + (i * 29 % 92);
+    ctx.fillStyle = i % 2 ? 'rgba(255,226,170,0.20)' : 'rgba(110,44,12,0.22)';
+    ctx.beginPath(); ctx.ellipse(tx2, ty2, 3.4, 2, 0.4, 0, 7); ctx.fill();
+  }
   ctx.fillStyle = 'rgba(255,240,200,0.35)';
   ctx.beginPath(); ctx.ellipse(-24, -30, 15, 30, 0.35, 0, 7); ctx.fill();
   // near-white core tunic
@@ -127,17 +133,19 @@ export function drawHero(ctx, state, time) {
   ctx.fillStyle = '#f07f2e';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(0, -46, 27, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffcf7a';
+  // hood shadow: face in warm darkness, amber eyes — painterly, not cartoon
+  const face = ctx.createRadialGradient(-6, -54, 4, 0, -44, 24);
+  face.addColorStop(0, '#8a5a34'); face.addColorStop(0.6, '#4a2e1a'); face.addColorStop(1, '#241408');
+  ctx.fillStyle = face;
   ctx.beginPath(); ctx.arc(0, -46, 21, 0, 7); ctx.fill();
-  ctx.fillStyle = '#ffe3b3';
-  ctx.beginPath(); ctx.arc(0, -42, 15, 0, 7); ctx.fill();
-  ctx.fillStyle = '#14213d';
-  ctx.beginPath(); ctx.arc(-6, -44, 2.8, 0, 7); ctx.arc(6, -44, 2.8, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#14213d'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-11, -52); ctx.lineTo(-2, -49); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(11, -52); ctx.lineTo(2, -49); ctx.stroke();
-  ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(-4, -34); ctx.lineTo(5, -34); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,205,130,0.8)'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, -46, 24, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke(); // hood rim light
+  ctx.fillStyle = '#ffcf7a';
+  ctx.shadowColor = 'rgba(255,180,80,0.95)'; ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.arc(-6.5, -45, 2.9, 0, 7); ctx.arc(6.5, -45, 2.9, 0, 7); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,223,170,0.5)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(-4, -33); ctx.lineTo(5, -33); ctx.stroke();
   // scarf tail
   ctx.fillStyle = '#e34f6a';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;

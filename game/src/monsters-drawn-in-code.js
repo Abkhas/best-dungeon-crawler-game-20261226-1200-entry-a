@@ -9,7 +9,7 @@ export function drawMonsters(ctx, state, time) {
     if (m.hp <= 0) continue;
     ctx.save();
     ctx.translate(m.x, m.y + Math.sin(time * 5 + m.phase) * 3);
-    ctx.scale(1.22, 1.22); // polish6: ~20% smaller, clear floor between foes
+    ctx.scale(1.38, 1.38); // polish7: foes LARGE + shaded, rival scale
     if (m.flash > 0.25) ctx.rotate(0.16); // knockback recoil pose
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.beginPath(); ctx.ellipse(m.kind.r * 0.42, m.kind.r * 0.98, m.kind.r * 1.12, 11, 0.12, 0, 7); ctx.fill(); // cast shadow
@@ -33,6 +33,14 @@ export function drawMonsters(ctx, state, time) {
     }
     ({ swarm: drawSwarm, caster: drawCaster, brute: drawBrute,
        lunger: drawLunger, stalker: drawStalker })[m.kind.id](ctx, m, body, time);
+    // hide/scale texture: speckle clipped loosely to the body disc
+    for (let i = 0; i < 18; i++) {
+      const a2 = i * 2.399, rr2 = m.kind.r * (0.25 + (i * 37 % 60) / 100);
+      ctx.fillStyle = i % 2 ? 'rgba(255,240,215,0.13)' : 'rgba(8,6,14,0.20)';
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a2) * rr2, -4 + Math.sin(a2) * rr2 * 0.92, 4.2, 2.6, a2, 0, 7);
+      ctx.fill();
+    }
     // warm torch rim on the lit side + soft crown highlight
     ctx.strokeStyle = 'rgba(255,196,120,0.8)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(0, -4, m.kind.r * 0.94, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke();
@@ -144,6 +152,11 @@ function drawBrute(ctx, m, body, time) {       // wide sump brute, huge fists
     ctx.beginPath();
     ctx.moveTo(s * 30, -42); ctx.quadraticCurveTo(s * 58, -58, s * 62, -84);
     ctx.quadraticCurveTo(s * 44, -66, s * 40, -44); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // cracked rock plates over the shoulders/back
+  ctx.strokeStyle = 'rgba(10,16,28,0.55)'; ctx.lineWidth = 3.5;
+  for (const [px, py, pr] of [[-30, -18, 17], [28, -22, 15], [-8, -34, 14], [36, 8, 13], [-38, 10, 13]]) {
+    ctx.beginPath(); ctx.arc(px, py, pr, Math.PI * 0.9, Math.PI * 2.05); ctx.stroke();
   }
   ctx.fillStyle = 'rgba(223,247,239,0.22)';    // belly plate
   ctx.beginPath(); ctx.ellipse(0, 18, 32, 28, 0, 0, 7); ctx.fill();

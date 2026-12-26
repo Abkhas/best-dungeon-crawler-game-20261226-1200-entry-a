@@ -84,16 +84,16 @@ export function drawLootLabels(ctx, state, time) {
     const bob = Math.sin(time * 3 + l.bob) * 4;
     ctx.save(); ctx.translate(l.x, l.y + bob);
     // floating label, icon matches lit inventory slot
-    ctx.font = '900 20px system-ui, sans-serif';
+    ctx.font = '900 16px system-ui, sans-serif';
     ctx.textAlign = 'center';
     const multi = state.loot.filter(x => x.kind === 'relic').length > 1;
-    const label = multi ? l.relic.name : '+1 RING · ' + l.relic.name;
+    const label = l.relic.name;
     const lw = ctx.measureText(label).width + 22;
     ctx.fillStyle = 'rgba(8,12,28,0.88)';
-    ctx.beginPath(); ctx.roundRect(-lw / 2, -62, lw, 30, 9); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-lw / 2, -56, lw, 25, 8); ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(5,8,20,0.9)';
-    ctx.strokeText(label, 0, -40);
-    ctx.fillStyle = '#ffffff'; ctx.fillText(label, 0, -40);
+    ctx.strokeText(label, 0, -38);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(label, 0, -38);
     ctx.restore();
   }
 }
