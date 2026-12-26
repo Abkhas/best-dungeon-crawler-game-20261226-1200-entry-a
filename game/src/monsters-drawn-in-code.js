@@ -11,8 +11,11 @@ export function drawMonsters(ctx, state, time) {
     ctx.translate(m.x, m.y + Math.sin(time * 5 + m.phase) * 3);
     ctx.scale(1.38, 1.38); // polish7: foes LARGE + shaded, rival scale
     if (m.flash > 0.25) ctx.rotate(0.16); // knockback recoil pose
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.beginPath(); ctx.ellipse(m.kind.r * 0.42, m.kind.r * 0.98, m.kind.r * 1.12, 11, 0.12, 0, 7); ctx.fill(); // cast shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.62)'; // polish8 ground ellipse + long SE cast shadow (NW torch)
+    ctx.beginPath(); ctx.ellipse(m.kind.r * 0.3, m.kind.r * 1.02, m.kind.r * 1.18, 12, 0.1, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath(); ctx.moveTo(-m.kind.r * 0.5, m.kind.r * 0.95); ctx.lineTo(m.kind.r * 0.9, m.kind.r * 0.95);
+    ctx.lineTo(m.kind.r * 2.5, m.kind.r * 1.75); ctx.lineTo(m.kind.r * 0.4, m.kind.r * 1.75); ctx.closePath(); ctx.fill();
     if (m.frozen > 0) { // frost ring on the floor: the toll's freeze, in-world
       ctx.strokeStyle = 'rgba(174,233,255,0.95)'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.95, m.kind.r * 1.5, m.kind.r * 0.42, 0, 0, 7); ctx.stroke();
@@ -42,7 +45,7 @@ export function drawMonsters(ctx, state, time) {
       ctx.fill();
     }
     // warm torch rim on the lit side + soft crown highlight
-    ctx.strokeStyle = 'rgba(255,196,120,0.8)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,214,150,0.98)'; ctx.lineWidth = 5.5; // polish8 rim light ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(0, -4, m.kind.r * 0.94, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke();
     ctx.fillStyle = 'rgba(255,240,215,0.34)';
     ctx.beginPath(); ctx.ellipse(-m.kind.r * 0.34, -m.kind.r * 0.58, m.kind.r * 0.36, m.kind.r * 0.2, -0.6, 0, 7); ctx.fill();

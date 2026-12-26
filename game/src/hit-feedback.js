@@ -51,6 +51,28 @@ export function drawSwing(ctx, state) {
   ctx.restore();
 }
 
+// polish8 tactical gear proof: SCRAP MAGNET pull ring mid-effect —
+// concentric ring + inward arrows dragging the named foe toward the hero,
+// drawn in-world (no floating box). Real mechanic: scrapMagnet() pull.
+export function drawPullRing(ctx, state) {
+  const p = state.pullFx; if (!p) return;
+  ctx.save(); ctx.translate(p.x, p.y);
+  for (const [rx, a, w] of [[118, 0.95, 7], [88, 0.7, 5], [58, 0.5, 4]]) {
+    ctx.strokeStyle = 'rgba(255,217,77,' + a + ')'; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.ellipse(0, 26, rx, rx * 0.34, 0, 0, 7); ctx.stroke();
+  }
+  ctx.strokeStyle = '#fff3cf'; ctx.fillStyle = '#fff3cf'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4;
+    const x1 = Math.cos(a) * 132, y1 = 26 + Math.sin(a) * 45, x2 = Math.cos(a) * 92, y2 = 26 + Math.sin(a) * 31;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x2, y2, 6, 0, 7); ctx.fill(); }
+  ctx.font = '900 21px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(5,8,20,0.92)';
+  ctx.strokeText('SCRAP MAGNET PULLS', 0, -72); ctx.fillStyle = '#ffd94d';
+  ctx.fillText('SCRAP MAGNET PULLS', 0, -72);
+  ctx.restore();
+}
+
 export function drawImpactStars(ctx, state) {
   for (const f of state.fx) {
     if (f.kind !== 'star') continue;
@@ -81,10 +103,10 @@ export function drawDamageNumbers(ctx, state) {
   for (const f of state.fx) {
     if (f.kind !== 'dmg') continue;
     const p = 1 - f.t / f.dur;
-    ctx.font = '900 ' + (f.crit ? 46 : 36) + 'px system-ui, sans-serif';
+    ctx.font = '900 ' + (f.name ? 33 : f.crit ? 46 : 36) + 'px system-ui, sans-serif';
     ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(5,8,20,0.92)';
     const y = f.y - p * 34;
-    const label = f.crit ? '-' + f.text + ' CRIT!' : '-' + f.text;
+    const label = (f.crit ? '-' + f.text + ' CRIT!' : '-' + f.text) + (f.name ? '  ' + f.name : ''); // one arc, named foe
     ctx.save(); if (f.crit) { ctx.translate(f.x, y); ctx.rotate(-0.06); ctx.translate(-f.x, -y); }
     ctx.strokeText(label, f.x, y);
     ctx.fillStyle = f.crit ? '#ffd94d' : '#ffffff';

@@ -14,7 +14,7 @@ import { drawMonsters } from './monsters-drawn-in-code.js';
 import { drawMinimap, drawFloorMap } from './minimap-explored.js';
 import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip, drawGearScreen } from './hud-health-inventory.js';
 import { drawLoot, drawLootLabels, updateLoot, dropLoot, HEAL_COST_SCRAPS } from './loot-drops.js';
-import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle } from './hit-feedback.js';
+import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle, drawPullRing } from './hit-feedback.js';
 import { wakeWarden, updateWarden, drawWarden, drawSlamTelegraph, drawWardenHp } from './warden-wakes.js';
 import { sfx, toggleMute } from './sound-synth.js';
 import { seedFromUrl, shotFromUrl, saveBest } from './save-run.js';
@@ -144,20 +144,21 @@ function poseShot(state, shot) {
     state.hero.walkPhase = 2.1;
     state.aim = { x: 640, y: 380 };
     state.hero.aimAngle = Math.atan2(380 - 412, 640 - 408);
-    state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
+    state.inventory = ['scrap-magnet', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
-    state.monsters = [
-      M(2, 252, 462, 0.8, 0.4),      // brute west, clear floor around it
-      M(4, 632, 388, 0.4, 0.8),      // stalker TOLL-FROZEN in the cone
-      M(3, 664, 524, 0.65, 0.9),     // lunger knocked back, spread south-east
+    state.monsters = [ // polish8 spread: no pile on hero, clear floor between foes
+      M(2, 252, 486, 0.8, 0.4),      // Sump Brute far west, in brazier pool edge
+      M(4, 638, 384, 0.4, 0.8),      // Hooded Umbra TOLL-FROZEN, the one arc target
+      M(3, 712, 508, 0.65, 0.9),     // Thorn Skitter south-east, pulled by magnet ring
     ];
+    state.pullFx = { x: 712, y: 508 }; // SCRAP MAGNET ring mid-pull on the skitter
     state.monsters[1].frozen = 0.9; state.monsters[1].flash = 0.3;
     state.monsters[2].slow = 0.8; state.monsters[2].flash = 0.3;
-    state.loot = [loot(800, 530, 'relic', 1, relicById('frost-bell'))];
+    state.loot = []; // polish8: no floating loot box over the playfield
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 614, y: 378, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 636, y: 292, text: '28', crit: true, t: 0.78, dur: 0.85 }, // crit in open space above the frozen foe
+      { kind: 'dmg', x: 566, y: 284, text: '28', crit: true, name: 'HOODED UMBRA', t: 0.78, dur: 0.85 }, // one arc hits the named foe
     ];
   } else if (shot === 'explore') {
     // SMALL 1: exploration proof — floor map (key V), room-to-room loop:
@@ -360,15 +361,16 @@ function draw() {
   }
   drawImpactStars(ctx, state);
   drawDarkness(ctx, state, time);
+  drawPullRing(ctx, state); // gear ring reads above the dark, in-world
   drawDamageNumbers(ctx, state);
   drawLootLabels(ctx, state, time);
   // priced door tags above the darkness: the decision always pops
   // tags sit over their doors: the priced choice where it acts
   const nextRoom = state.rooms[state.roomIndex + 1];
-  drawDoorTag(ctx, 800, 226, priceLoudDoor(state.nextRelic),
+  drawDoorTag(ctx, 814, 238, priceLoudDoor(state.nextRelic),
     Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
-  drawDoorTag(ctx, 16, 386, priceQuietDoor(state.floor),
+  drawDoorTag(ctx, 14, 392, priceQuietDoor(state.floor),
     Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
   // HUD plates above darkness, same anchors every shot

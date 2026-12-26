@@ -58,7 +58,7 @@ export function drawRoom(ctx, state, time) {
     }
     warm = Math.min(1.15, warm);
     if (warm > 0.03) { ctx.fillStyle = 'rgba(255,176,92,' + (warm * 0.46) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
-    if (warm < 0.55) { ctx.fillStyle = 'rgba(24,34,72,' + ((0.55 - warm) * 0.55) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
+    if (warm < 0.8) { ctx.fillStyle = 'rgba(10,14,34,' + ((0.8 - warm) * 0.92) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); } // polish8: unlit tiles fall near-black, only pools read
     ctx.restore();
     // grout + bevel: lit NW edges, shadowed SE edges (tile has thickness)
     ctx.strokeStyle = 'rgba(18,9,6,0.95)'; ctx.lineWidth = 3; dia(); ctx.stroke();
@@ -134,6 +134,28 @@ export function drawRoom(ctx, state, time) {
   drawProps(ctx, time);
   drawBiomeProps(ctx, state, time, B);
   drawBraziers(ctx, time);
+  drawCastShadows(ctx, state);
+}
+
+// polish8 rendering class: long directional cast shadows thrown SE from
+// pillars, statues, braziers and the raised north wall — depth is cast
+// across the floor, not outlined on it. One light direction (NW torches).
+function drawCastShadows(ctx, state) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(2,2,8,0.42)';
+  const streak = (x, y, w, len) => { ctx.beginPath();
+    ctx.moveTo(x - w / 2, y); ctx.lineTo(x + w / 2, y);
+    ctx.lineTo(x + w / 2 + len, y + len * 0.42); ctx.lineTo(x - w / 2 + len * 0.7, y + len * 0.42);
+    ctx.closePath(); ctx.fill(); };
+  streak(312, 150, 58, 230); streak(644, 150, 58, 230);      // pillars
+  streak(372, 382, 74, 190); streak(636, 382, 74, 190);      // statues
+  streak(104, 282, 44, 150); streak(884, 262, 44, 150);      // braziers
+  // raised-wall base shadow: the north wall stands proud of the floor
+  const base = ctx.createLinearGradient(0, 138, 0, 238);
+  base.addColorStop(0, 'rgba(2,2,8,0.72)'); base.addColorStop(1, 'rgba(2,2,8,0)');
+  ctx.fillStyle = base; ctx.fillRect(60, 138, 904, 100);
+  ctx.fillStyle = 'rgba(255,205,110,0.5)'; ctx.fillRect(60, 136, 904, 3); // lit wall lip
+  ctx.restore();
 }
 
 function drawWalls(ctx, time, B) {
@@ -497,17 +519,17 @@ export function drawDarkness(ctx, state, time) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, 1024, 640);
   ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7, true);
-  ctx.fillStyle = 'rgba(8,4,6,0.20)'; ctx.fill('evenodd');
+  ctx.fillStyle = 'rgba(3,2,8,0.66)'; ctx.fill('evenodd'); // polish8: dark room, hero pool only
   const grad = ctx.createRadialGradient(state.hero.x, state.hero.y - 10, 30, state.hero.x, state.hero.y - 10, lightR);
   grad.addColorStop(0, 'rgba(255,195,100,0.30)'); grad.addColorStop(0.55, 'rgba(255,165,70,0.12)');
   grad.addColorStop(1, 'rgba(255,140,50,0)');
   ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7); ctx.fill();
   const vig = ctx.createRadialGradient(512, 320, 340, 512, 320, 760);
-  vig.addColorStop(0, 'rgba(2,4,12,0)'); vig.addColorStop(0.72, 'rgba(2,4,12,0.18)'); vig.addColorStop(1, 'rgba(4,2,6,0.66)');
+  vig.addColorStop(0, 'rgba(2,4,12,0)'); vig.addColorStop(0.62, 'rgba(2,4,12,0.34)'); vig.addColorStop(1, 'rgba(1,1,4,0.95)'); // near-black vignette
   ctx.fillStyle = vig; ctx.fillRect(0, 0, 1024, 640);
   // directional torch pools (braziers + bell) cut the dark; corners stay dead
   ctx.globalCompositeOperation = 'lighter';
-  for (const [lx, ly, lr, la] of [[104, 250, 210, 0.30], [884, 230, 210, 0.30], [512, 300, 300, 0.16]]) {
+  for (const [lx, ly, lr, la] of [[104, 250, 200, 0.42], [884, 230, 200, 0.42], [512, 300, 260, 0.20]] /* 2-3 warm pools only */) {
     const pool = ctx.createRadialGradient(lx, ly, 8, lx, ly, lr);
     pool.addColorStop(0, 'rgba(255,170,80,' + la + ')'); pool.addColorStop(1, 'rgba(255,170,80,0)');
     ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 7); ctx.fill();
@@ -515,7 +537,7 @@ export function drawDarkness(ctx, state, time) {
   ctx.globalCompositeOperation = 'source-over';
   for (const [cx, cy] of [[0, 640], [1024, 640], [0, 120], [1024, 120]]) {
     const corner = ctx.createRadialGradient(cx, cy, 10, cx, cy, 340);
-    corner.addColorStop(0, 'rgba(2,2,8,0.55)'); corner.addColorStop(1, 'rgba(2,2,8,0)');
+    corner.addColorStop(0, 'rgba(1,1,4,0.88)'); corner.addColorStop(1, 'rgba(2,2,8,0)');
     ctx.fillStyle = corner; ctx.fillRect(0, 0, 1024, 640);
   }
   ctx.restore();

@@ -69,8 +69,10 @@ export function drawHero(ctx, state, time) {
   ctx.translate(hero.x, hero.y + bob);
   ctx.scale(1.3, 1.3); // polish7: hero LARGE, never shrunk
   // shadow + bone-cyan ground ring: hero separates from monsters at 384
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.beginPath(); ctx.ellipse(16, 56, 52, 13, 0.12, 0, 7); ctx.fill(); // cast shadow, torch NW
+  ctx.fillStyle = 'rgba(0,0,0,0.66)'; // polish8 ground ellipse + long SE cast shadow
+  ctx.beginPath(); ctx.ellipse(10, 57, 54, 14, 0.1, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.36)';
+  ctx.beginPath(); ctx.moveTo(-34, 54); ctx.lineTo(44, 54); ctx.lineTo(128, 92); ctx.lineTo(8, 92); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(184,241,232,0.95)'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.ellipse(0, 52, 46, 14, 0, 0, 7); ctx.stroke();
   if (hero.iframes > 0 && Math.floor(time * 18) % 2 === 0) ctx.globalAlpha = 0.55;
