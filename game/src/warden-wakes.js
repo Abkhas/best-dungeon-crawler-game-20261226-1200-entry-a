@@ -33,8 +33,8 @@ export function updateWarden(state, dt) {
 // Silhouette behind/through the arch: dark hooded bulk, ember eyes,
 // bell-shaped crown. Before waking it looms as threat, not boss fight.
 export function drawWarden(ctx, state, time) {
-  const w = state.warden || { x: 752, y: 244, r: 62, awake: false, enterT: 0 };
-  const scale = w.awake ? 0.85 + w.enterT * 0.35 : 1.18;
+  const w = state.warden || { x: 752, y: 262, r: 62, awake: false, enterT: 0 };
+  const scale = w.awake ? 0.85 + w.enterT * 0.35 : 1.02;
   ctx.save();
   // bell-glow halo: warm crown light against the cold arch shadow
   const halo = ctx.createRadialGradient(w.x, w.y - 90 * scale, 8, w.x, w.y - 90 * scale, 190 * scale);
@@ -133,18 +133,6 @@ export function drawWarden(ctx, state, time) {
     }
   }
   ctx.restore();
-  if (!w.awake) {
-    // nameplate under the arch: the boss is NAMED on the cover, not a blob
-    ctx.save();
-    ctx.fillStyle = 'rgba(8,12,28,0.94)';
-    ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(660, 332, 184, 38, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffdf9e';
-    ctx.font = '900 25px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('THE WARDEN', 752, 352);
-    ctx.restore();
-  }
   if (state.shockwave) {
     const s = state.shockwave;
     ctx.save();

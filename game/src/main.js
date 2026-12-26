@@ -1,11 +1,11 @@
 // main.js — BELLDEEP boot + loop. Complete dungeon crawler: explore
-// 3 floors x 12 rooms, choose priced doors (loud relic +1 ring toward
+// 9 floors x 14 rooms (126), choose priced doors (loud relic +1 ring toward
 // BELL 9/9 and the Warden, or quiet scraps), fight 5 monster kinds with
 // gear that rewrites your swing, loot, descend, escape or fall.
 // WASD/arrows move, mouse aim, click/space attack, Shift dash, E door,
 // F heal for 10 scraps, G silence (-1 ring for 12 scraps), P pause, M mute, R restart.
 import { drawBellCounter, ringBell, wardenThreshold, roundRect } from './bell-counter.js';
-import { generateFloor, descendStair, seededRandom, TOTAL_ROOMS } from './floor-rooms.js';
+import { generateFloor, descendStair, seededRandom, TOTAL_ROOMS, FLOORS, ROOMS_PER_FLOOR, FLOOR_NAMES } from './floor-rooms.js';
 import { RELICS, relicById, relicForRoom } from './relic-table.js';
 import { spawnMonsters, updateMonsters, MONSTER_KINDS } from './monster-ai.js';
 import { updateHero, swingAttack, drawHero } from './hero-combat.js';
@@ -69,7 +69,7 @@ function gainRelic(state, relic) {
 function say(state, text) { state.message = text; state.messageT = 3.2; }
 
 function advanceRoom(state) {
-  if (state.roomIndex >= 11) { say(state, 'The stair is east — press E on the cyan steps'); return; }
+  if (state.roomIndex >= ROOMS_PER_FLOOR - 1) { say(state, 'The stair is east — press E on the cyan steps'); return; }
   enterRoom(state, state.roomIndex + 1);
   state.hero.x = 210; state.hero.y = 420;
 }
@@ -78,7 +78,7 @@ function openDoor(state, kind) {
   if (state.over) return;
   if (kind === 'loud') {
     const relic = state.nextRelic;
-    const free = state.inventory.some(r => r.id === 'bone-key');
+    const free = state.inventory.some(r => r.id === 'bone-key' || r.id === 'grave-key');
     if (!free) {
       ringBell(state, 'loud door');
       sfx.bell(state.bell);
@@ -103,7 +103,7 @@ function useStair(state) {
     state.message = 'ESCAPED WITH ' + state.inventory.length + ' RELICS';
     saveBest(state); sfx.win();
   } else {
-    say(state, 'FLOOR ' + state.floor + '/3 — darker, denser, louder temptation');
+    say(state, 'FLOOR ' + state.floor + '/' + FLOORS + ' — ' + FLOOR_NAMES[state.floor - 1]);
     enterRoom(state, 0);
     state.hero.x = 240; state.hero.y = 420;
     sfx.door();
@@ -122,99 +122,90 @@ function poseShot(state, shot) {
   const loot = (x, y, kind, amount, relic) =>
     ({ x, y, kind, amount: amount || 1, relic, bob: x * 0.02, vx: 0, vy: 0 });
   if (shot === 'cover') {
-    // COVER: floor 2 mid-fight, BELL 7/9 (2 rings to wake), loot + priced
-    // doors in-world, Warden looming with slam telegraph on the hero.
-    state.floor = 2; state.rooms = generateFloor(2, state.seed);
+    // COVER: floor 5/9 (62/126 rooms), BELL 7/9, ONE crit, ONE loot tag,
+    // 3 big foes, priced doors on their arches, statues waking, toll cracks.
+    state.floor = 5; state.rooms = generateFloor(5, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
     state.bell = 7; state.scraps = 17;
-    state.hero.x = 392; state.hero.y = 408; state.hero.hp = 62; state.hero.swingT = 0.15;
+    state.hero.x = 408; state.hero.y = 430; state.hero.hp = 62; state.hero.swingT = 0.15;
     state.hero.walkPhase = 2.1;
-    state.aim = { x: 640, y: 320 };
-    state.hero.aimAngle = Math.atan2(320 - 374, 640 - 408);
+    state.aim = { x: 640, y: 380 };
+    state.hero.aimAngle = Math.atan2(380 - 412, 640 - 408);
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [
-      M(0, 588, 316, 0.4, 0.8),      // swarm frozen in the cone, recoiling
-      M(3, 618, 448, 0.65, 0.9),     // lunger knocked back, intent >>
-      M(2, 196, 308, 0.8, 0.4),      // brute west, wide silhouette
-      M(1, 300, 262, 1, 0.85),       // caster charging, star
-      M(4, 252, 502, 0.9, 0.2),      // stalker flanking close
+      M(2, 238, 392, 0.8, 0.4),      // brute west, wide silhouette
+      M(4, 614, 392, 0.4, 0.8),      // stalker frozen in the cone
+      M(3, 648, 500, 0.65, 0.9),     // lunger knocked back
     ];
-    state.monsters[0].slow = 1.2; state.monsters[0].flash = 0.3;
-    state.monsters[1].slow = 0.8; state.monsters[1].flash = 0.3;
-    // loot IN the room: scrap pile + relic pedestal, priced where it lies
-    state.loot = [loot(492, 528, 'scrap', 5),
-                  loot(788, 500, 'relic', 1, relicById('frost-bell'))];
+    state.monsters[1].slow = 1.2; state.monsters[1].flash = 0.3;
+    state.monsters[2].slow = 0.8; state.monsters[2].flash = 0.3;
+    state.loot = [loot(800, 530, 'relic', 1, relicById('frost-bell'))];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 588, y: 300, t: 0.22, dur: 0.3 },
-      { kind: 'star', x: 618, y: 430, t: 0.18, dur: 0.3 },
-      { kind: 'dmg', x: 640, y: 252, text: '18', crit: false, t: 0.78, dur: 0.85 },
-      { kind: 'dmg', x: 646, y: 424, text: '28', crit: true, t: 0.78, dur: 0.85 },
+      { kind: 'star', x: 614, y: 378, t: 0.22, dur: 0.3 },
+      { kind: 'dmg', x: 622, y: 442, text: '28', crit: true, t: 0.78, dur: 0.85 },
     ];
   } else if (shot === 'door') {
-    // SMALL 1 proof: floor 1 quiet room, first relic choice, BELL 2/9.
+    // SMALL 1: floor 1 early choice, BELL 2/9, ember arc, one number.
     state.floor = 1; state.rooms = generateFloor(1, state.seed);
     state.roomIndex = 2; state.explored = new Set([0, 1, 2]);
     state.bell = 2; state.scraps = 9;
-    state.hero.x = 452; state.hero.y = 404; state.hero.hp = 74; state.hero.swingT = 0.16;
+    state.hero.x = 452; state.hero.y = 420; state.hero.hp = 74; state.hero.swingT = 0.16;
     state.hero.walkPhase = 1.2;
-    state.aim = { x: 610, y: 356 };
-    state.hero.aimAngle = Math.atan2(356 - 386, 610 - 452);
+    state.aim = { x: 620, y: 372 };
+    state.hero.aimAngle = Math.atan2(372 - 402, 620 - 452);
     state.inventory = ['scrap-purse', 'quiet-shoes'].map(relicById);
     state.nextRelic = relicById('ember-hammer');
-    state.monsters = [M(0, 600, 338, 0.55, 0.7), M(1, 310, 288, 1, 0.6)];
-    state.monsters[0].flash = 0.9;
-    state.loot = [loot(660, 464, 'relic', 1, relicById('ember-hammer')),
-                  loot(336, 486, 'scrap', 4), loot(552, 478, 'heart')];
+    state.monsters = [M(0, 612, 362, 0.55, 0.7), M(1, 268, 330, 1, 0.6)];
+    state.monsters[0].flash = 0.3;
+    state.loot = [loot(712, 500, 'relic', 1, relicById('ember-hammer')),
+                  loot(330, 512, 'scrap', 4)];
     state.swingFx = { shape: 'arc', angle: state.hero.aimAngle, arc: 2.5, reach: 185, color: '#ff9a3c', t: 0.16, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 600, y: 328, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 600, y: 282, text: '24', crit: false, t: 0.7, dur: 0.85 },
+      { kind: 'star', x: 612, y: 352, t: 0.22, dur: 0.3 },
+      { kind: 'dmg', x: 612, y: 300, text: '24', crit: false, t: 0.7, dur: 0.85 },
     ];
-  } else if (shot === 'frost') {
-    // SMALL 2 proof: floor 3, swing-rewrite firing (FROST BELL freeze cone
-    // on a brute), HP low, BELL 8/9 — one ring from waking.
-    state.floor = 3; state.rooms = generateFloor(3, state.seed);
-    state.roomIndex = 7; state.explored = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
-    state.bell = 8; state.scraps = 21;
-    state.hero.x = 386; state.hero.y = 378; state.hero.hp = 31; state.hero.swingT = 0.14;
+  } else if (shot === 'upgrade') {
+    // SMALL 2: floor 8 cleared — choose 1 of 3 relics, BELL 8/9, one crit.
+    state.floor = 8; state.rooms = generateFloor(8, state.seed);
+    state.roomIndex = 13; state.explored = new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13]);
+    state.bell = 8; state.scraps = 31;
+    state.hero.x = 420; state.hero.y = 446; state.hero.hp = 48; state.hero.swingT = 0.14;
     state.hero.walkPhase = 3.4;
-    state.aim = { x: 612, y: 330 };
-    state.hero.aimAngle = Math.atan2(330 - 360, 612 - 386);
+    state.aim = { x: 640, y: 390 };
+    state.hero.aimAngle = Math.atan2(390 - 428, 640 - 420);
     state.inventory = ['lantern-oil', 'iron-heart', 'scrap-purse', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('second-bell');
-    state.monsters = [M(2, 612, 352, 0.45, 0.7), M(0, 536, 462, 0.4, 0.8),
-                      M(1, 280, 288, 0.85, 0.9), M(4, 722, 486, 0.9, 0.3)];
+    state.ledger = 'FLOOR 8 CLEARED · CHOOSE 1 RELIC';
+    state.monsters = [M(2, 636, 396, 0.35, 0.7)];
     state.monsters[0].slow = 1.4; state.monsters[0].flash = 0.3;
-    state.monsters[1].slow = 1.0;
-    state.loot = [loot(462, 492, 'scrap', 5), loot(196, 486, 'heart')];
+    state.loot = [loot(232, 516, 'relic', 1, relicById('ember-hammer')),
+                  loot(420, 536, 'relic', 1, relicById('scrap-magnet')),
+                  loot(608, 516, 'relic', 1, relicById('second-bell'))];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 250, color: '#aee9ff', t: 0.15, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 612, y: 340, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 612, y: 272, text: '18', crit: false, t: 0.7, dur: 0.85 },
-      { kind: 'dmg', x: 536, y: 408, text: '28', crit: true, t: 0.6, dur: 0.85 },
+      { kind: 'star', x: 636, y: 386, t: 0.22, dur: 0.3 },
+      { kind: 'dmg', x: 636, y: 318, text: '28', crit: true, t: 0.7, dur: 0.85 },
     ];
   } else if (shot === 'warden') {
-    // SMALL 3 proof: WARDEN WAKES boss fight — awake Warden with HP bar,
-    // slam telegraph on the hero, floor-cleared ledger, escape stair lit.
-    state.floor = 3; state.rooms = generateFloor(3, state.seed);
-    state.roomIndex = 11; state.explored = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    state.bell = 9; state.scraps = 31;
-    state.hero.x = 470; state.hero.y = 446; state.hero.hp = 18; state.hero.swingT = 0.18;
+    // SMALL 3: floor 9/9 boss — WARDEN AWAKE HP bar, slam ring, escape stair.
+    state.floor = 9; state.rooms = generateFloor(9, state.seed);
+    state.roomIndex = 13; state.explored = new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13]);
+    state.bell = 9; state.scraps = 34;
+    state.hero.x = 452; state.hero.y = 462; state.hero.hp = 26; state.hero.swingT = 0.18;
     state.hero.walkPhase = 4.2;
-    state.aim = { x: 740, y: 330 };
-    state.hero.aimAngle = Math.atan2(330 - 428, 740 - 470);
+    state.aim = { x: 740, y: 360 };
+    state.hero.aimAngle = Math.atan2(360 - 444, 740 - 452);
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('second-bell');
-    state.warden = { x: 752, y: 332, r: 62, hp: 214, speed: 86, awake: true, enterT: 1 };
-    state.shockwave = { x: 596, y: 205, r: 330, t: 0.5 };
-    state.wakeBanner = 0; // plate already reads WARDEN AWAKE!
-    state.ledger = 'FLOOR CLEARED · +17 SCRAPS';
-    state.monsters = [M(0, 336, 332, 0.7, 0.8), M(1, 306, 456, 0.9, 0.7)];
-    state.loot = [loot(636, 496, 'heart'), loot(932, 500, 'scrap', 5)];
+    state.warden = { x: 752, y: 348, r: 62, hp: 214, speed: 86, awake: true, enterT: 1 };
+    state.shockwave = { x: 512, y: 220, r: 300, t: 0.45 };
+    state.wakeBanner = 0;
+    state.monsters = [M(0, 262, 384, 0.7, 0.8)];
+    state.loot = [loot(636, 524, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 250, color: '#aee9ff', t: 0.13, dur: 0.26 };
-    state.fx = [{ kind: 'dmg', x: 736, y: 262, text: '18', crit: false, t: 0.7, dur: 0.85 }];
+    state.fx = [{ kind: 'dmg', x: 636, y: 298, text: '28', crit: true, t: 0.7, dur: 0.85 }];
   }
   return state;
 }
@@ -359,9 +350,9 @@ function draw() {
   drawLootLabels(ctx, state, time);
   // priced door tags above the darkness: the decision always pops
   // tags sit over their doors: the priced choice where it acts
-  drawDoorTag(ctx, 748, 196, priceLoudDoor(state.nextRelic),
+  drawDoorTag(ctx, 792, 208, priceLoudDoor(state.nextRelic),
     Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170);
-  drawDoorTag(ctx, 16, 372, priceQuietDoor(state.floor),
+  drawDoorTag(ctx, 8, 372, priceQuietDoor(state.floor),
     Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170);
   // HUD plates above darkness, same anchors every shot
   drawMinimap(ctx, state, time);
@@ -370,7 +361,7 @@ function draw() {
   drawWardenHp(ctx, state);
   drawLedger(ctx, state);
   drawHotbar(ctx, state); // polish4: caption+scale strip cut, scene owns frame
-  drawAimReticle(ctx, state);
+  if (!SHOT) drawAimReticle(ctx, state);
   if (state.wakeBanner > 0) {
     ctx.save();
     ctx.textAlign = 'center';
@@ -412,7 +403,7 @@ function drawTitle() {
   ctx.fillText('Quiet doors pay scraps instead. At 9/9, the Warden wakes.', 512, 290);
   ctx.fillStyle = '#b8f1e8';
   ctx.font = '700 25px system-ui, sans-serif';
-  ctx.fillText('3 floors · ' + TOTAL_ROOMS + ' rooms · 18 relics · 5 foes + the Warden', 512, 348);
+  ctx.fillText(FLOORS + ' floors · ' + TOTAL_ROOMS + ' rooms · ' + RELICS.length + ' relics · 5 foes + the Warden', 512, 348);
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 24px system-ui, sans-serif';
   ctx.fillText('WASD move · mouse aim · click attack · Shift dash', 512, 412);
@@ -443,10 +434,10 @@ function drawEnd() {
   ctx.font = '800 30px system-ui, sans-serif';
   ctx.fillText(state.won
     ? 'You escaped BELLDEEP with ' + state.inventory.length + ' relics at BELL ' + state.bell + '/9.'
-    : 'Fallen to ' + state.deathCause + ' on floor ' + state.floor + '/3 at BELL ' + state.bell + '/9.', 512, 306);
+    : 'Fallen to ' + state.deathCause + ' on floor ' + state.floor + '/' + FLOORS + ' at BELL ' + state.bell + '/9.', 512, 306);
   ctx.fillStyle = '#b8f1e8';
   ctx.font = '700 26px system-ui, sans-serif';
-  ctx.fillText('Scraps ' + state.scraps + ' · rooms explored ' + state.explored.size + '/12 · relics ' + state.inventory.length, 512, 360);
+  ctx.fillText('Scraps ' + state.scraps + ' · rooms explored ' + ((state.floor - 1) * ROOMS_PER_FLOOR + state.explored.size) + '/' + TOTAL_ROOMS + ' · relics ' + state.inventory.length, 512, 360);
   ctx.fillStyle = '#ffdf9e';
   ctx.font = '900 32px system-ui, sans-serif';
   ctx.fillText('Press R to descend again', 512, 452);

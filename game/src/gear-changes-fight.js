@@ -43,7 +43,7 @@ function swingHits(state, angle, swing, extra) {
     if (d > swing.reach + m.kind.r) continue;
     let da = Math.abs(((Math.atan2(dy, dx) - angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
     if (swing.shape !== 'magnet' && da > swing.arc / 2 + 0.25) continue;
-    const crit = Math.random() < (state.inventory.some(r => r.crit) ? 0.18 : 0.06);
+    const crit = Math.random() < 0.06 + state.inventory.reduce((s, r) => s + (r.crit || 0), 0);
     const dmg = Math.round((swing.dmg + bonus) * (crit ? 2 : 1) * (0.9 + Math.random() * 0.25));
     m.hp -= dmg; m.flash = 1; m.stun = Math.max(m.stun, 0.18);
     if (extra) extra(m);

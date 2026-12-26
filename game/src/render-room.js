@@ -1,8 +1,10 @@
-// render-room.js — polish4 look rebuild: 2.5D room. Raised north wall with
-// brick courses + extruded pillars, perspective side walls, beveled varied
-// stone floor with inlay/cracks/rubble, braziers with real flame pools,
-// crates/barrels/broken columns, arched priced doors with stone thickness
-// and light spill, lit Warden arch, giant shaded bell. Scene owns frame.
+// render-room.js — polish5 iso-leaning torchlit room: diamond isometric
+// terracotta floor tiles with per-tile texture variation, warm brick north
+// wall with extruded pillars, perspective side walls, two braziers with
+// flame pools, hooded statues whose eyes light ring by ring, floor cracks
+// radiating from the bell as it tolls, arched priced doors with stone
+// thickness and light spill, lit Warden arch, shaded bell. Decluttered:
+// no carpet, no rune rings, no bone/crate scatter in the combat space.
 import { seededRandom } from './floor-rooms.js';
 import { drawBellIcon } from './door-choice.js';
 
@@ -10,75 +12,88 @@ export const LOUD_DOOR = { x: 884, y: 286, w: 104, h: 196 };
 export const QUIET_DOOR = { x: 36, y: 438, w: 104, h: 150 };
 export const ARCH = { x: 664, y: 112, w: 176, h: 212 };
 
-const TILE_TINTS = ['#4a6396', '#576fa8', '#435d90', '#5f7ab2', '#506aa0', '#405a8c'];
+const TILE_TINTS = ['#96684e', '#8a5f4a', '#a06a4c', '#7d5546', '#8f6248', '#9c6a50', '#855a44'];
 
 export function drawRoom(ctx, state, time) {
   const room = state.rooms[state.roomIndex];
   const rnd = seededRandom(room.rubbleSeed);
-  ctx.fillStyle = '#1a2745'; ctx.fillRect(0, 0, 1024, 640);
-  // ---- beveled stone floor (varied tint, top-light bevel, grout) ----
-  const tile = 86;
-  for (let ty = 0; ty < 8; ty++) for (let tx = 0; tx < 13; tx++) {
-    const x = tx * tile - 14, y = 96 + ty * tile;
+  ctx.fillStyle = '#241612'; ctx.fillRect(0, 0, 1024, 640);
+  // ---- isometric diamond floor: warm terracotta stone, textured ----
+  const TW = 132, TH = 66;
+  for (let row = -1; row < 12; row++) for (let col = -1; col < 10; col++) {
+    const cx = col * TW + (row % 2 ? TW / 2 : 0), cy = 118 + row * (TH / 2);
     const v = rnd();
-    ctx.fillStyle = TILE_TINTS[Math.floor(v * TILE_TINTS.length)];
-    ctx.fillRect(x, y, tile, tile);
-    // bevel: light top/left, dark bottom/right -> tiles have thickness
-    ctx.fillStyle = 'rgba(210,228,255,0.20)'; ctx.fillRect(x, y, tile, 5); ctx.fillRect(x, y, 5, tile);
-    ctx.fillStyle = 'rgba(4,7,18,0.42)'; ctx.fillRect(x, y + tile - 6, tile, 6); ctx.fillRect(x + tile - 6, y, 6, tile);
-    ctx.strokeStyle = 'rgba(6,10,24,0.85)'; ctx.lineWidth = 3; ctx.strokeRect(x + 1, y + 1, tile - 2, tile - 2);
-    if (v > 0.86) { // diamond inlay
-      ctx.save(); ctx.translate(x + tile / 2, y + tile / 2); ctx.rotate(Math.PI / 4);
-      ctx.strokeStyle = 'rgba(255,205,110,0.4)'; ctx.lineWidth = 3; ctx.strokeRect(-15, -15, 30, 30);
-      ctx.fillStyle = 'rgba(184,241,232,0.28)'; ctx.fillRect(-5, -5, 10, 10); ctx.restore();
-    } else if (v > 0.74) { // crack
-      ctx.strokeStyle = 'rgba(6,10,24,0.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(x + 16, y + 18); ctx.lineTo(x + 38, y + 40); ctx.lineTo(x + 30, y + 64);
-      ctx.moveTo(x + 38, y + 40); ctx.lineTo(x + 58, y + 52); ctx.stroke();
-    } else if (v < 0.15) { // rubble + pebble highlights
-      for (let i = 0; i < 5; i++) {
-        const px = x + 14 + rnd() * 56, py = y + 14 + rnd() * 56, pr = 3 + rnd() * 5;
-        ctx.fillStyle = 'rgba(8,12,28,0.5)'; ctx.beginPath(); ctx.ellipse(px, py + 3, pr, pr * 0.5, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = 'rgba(200,220,255,0.4)'; ctx.beginPath(); ctx.arc(px, py, pr * 0.8, 0, 7); ctx.fill();
-      }
+    const base = TILE_TINTS[Math.floor(v * TILE_TINTS.length)];
+    // diamond with top-light gradient (lit crown, shaded skirt)
+    const g = ctx.createLinearGradient(cx, cy - TH / 2, cx, cy + TH / 2);
+    g.addColorStop(0, shade(base, 26)); g.addColorStop(0.55, base); g.addColorStop(1, shade(base, -34));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - TH / 2); ctx.lineTo(cx + TW / 2, cy);
+    ctx.lineTo(cx, cy + TH / 2); ctx.lineTo(cx - TW / 2, cy);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(24,12,8,0.9)'; ctx.lineWidth = 3; ctx.stroke();
+    // inner bevel diamond
+    ctx.strokeStyle = 'rgba(255,214,160,0.20)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - TH / 2 + 8); ctx.lineTo(cx + TW / 2 - 14, cy);
+    ctx.lineTo(cx, cy + TH / 2 - 8); ctx.lineTo(cx - TW / 2 + 14, cy);
+    ctx.closePath(); ctx.stroke();
+    // stone texture: speckles + pits, deterministic per tile
+    for (let i = 0; i < 7; i++) {
+      const px = cx + (rnd() - 0.5) * TW * 0.62, py = cy + (rnd() - 0.5) * TH * 0.5;
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,220,180,0.16)' : 'rgba(30,16,10,0.22)';
+      ctx.beginPath(); ctx.ellipse(px, py, 2 + rnd() * 4, 1.4 + rnd() * 2, 0, 0, 7); ctx.fill();
+    }
+    if (v > 0.9) { // teal diamond inlay, sparse
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = 'rgba(120,220,205,0.55)'; ctx.lineWidth = 3; ctx.strokeRect(-11, -11, 22, 22);
+      ctx.fillStyle = 'rgba(255,205,110,0.7)'; ctx.fillRect(-4, -4, 8, 8); ctx.restore();
+    } else if (v > 0.8) { // hairline crack
+      ctx.strokeStyle = 'rgba(24,12,8,0.65)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - 26, cy - 8); ctx.lineTo(cx - 4, cy + 4); ctx.lineTo(cx + 20, cy - 2);
+      ctx.moveTo(cx - 4, cy + 4); ctx.lineTo(cx + 6, cy + 16); ctx.stroke();
     }
   }
   // warm/cool floor washes so floor is lit, not flat
   const wash = ctx.createRadialGradient(512, 400, 60, 512, 400, 620);
-  wash.addColorStop(0, 'rgba(255,180,90,0.20)'); wash.addColorStop(0.6, 'rgba(120,90,200,0.06)');
+  wash.addColorStop(0, 'rgba(255,180,90,0.24)'); wash.addColorStop(0.6, 'rgba(190,90,50,0.08)');
   wash.addColorStop(1, 'rgba(4,7,18,0.30)');
   ctx.fillStyle = wash; ctx.fillRect(0, 96, 1024, 544);
-  // patterned carpet runner hero -> loud door, fringed edge
-  ctx.save();
-  ctx.fillStyle = '#7c2b3e'; ctx.fillRect(428, 356, 520, 82);
-  ctx.fillStyle = '#93354a'; ctx.fillRect(428, 366, 520, 62);
-  ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3; ctx.strokeRect(436, 364, 504, 66);
-  ctx.fillStyle = 'rgba(255,223,158,0.75)';
-  for (let x = 462; x < 930; x += 46) {
-    ctx.save(); ctx.translate(x, 397); ctx.rotate(Math.PI / 4); ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+  // TOLL CRACKS: every ring cracks the floor wider from under the bell —
+  // the second mechanic axis, shown in-world, not as a label.
+  ctx.save(); ctx.translate(512, 468);
+  ctx.strokeStyle = 'rgba(20,10,6,0.85)'; ctx.lineCap = 'round';
+  const crackRnd = seededRandom(4242);
+  for (let i = 0; i < state.bell * 2; i++) {
+    const ang = crackRnd() * Math.PI * 2, len = 60 + state.bell * 26 + crackRnd() * 70;
+    ctx.lineWidth = 3.4 - Math.min(1.6, i * 0.08);
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    let px = 0, py = 0;
+    for (let seg = 1; seg <= 4; seg++) {
+      px = Math.cos(ang + (crackRnd() - 0.5) * 0.5) * len * seg / 4;
+      py = Math.sin(ang + (crackRnd() - 0.5) * 0.5) * len * seg / 4 * 0.42;
+      ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,170,80,' + (0.16 + state.bell * 0.03) + ')'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(px, py); ctx.stroke();
+    ctx.strokeStyle = 'rgba(20,10,6,0.85)';
   }
-  ctx.restore();
-  // glowing rune circle under the bell (the tolling ground)
-  ctx.save(); ctx.translate(530, 452);
-  ctx.strokeStyle = 'rgba(255,179,64,0.55)'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(0, 0, 168, 46, 0, 0, 7); ctx.stroke();
-  ctx.strokeStyle = 'rgba(184,241,232,0.4)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.ellipse(0, 0, 132, 35, 0, 0, 7); ctx.stroke();
-  for (let i = 0; i < 9; i++) {
-    const a = i / 9 * Math.PI * 2;
-    ctx.fillStyle = i < state.bell ? '#ffb340' : 'rgba(255,179,64,0.3)';
-    ctx.beginPath(); ctx.arc(Math.cos(a) * 150, Math.sin(a) * 41, 6, 0, 7); ctx.fill();
-  }
+  // one toll ring only, ember-lit in proportion to rings rung
+  ctx.strokeStyle = 'rgba(255,179,64,' + (0.25 + state.bell * 0.06) + ')'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(0, 0, 120 + state.bell * 9, 34 + state.bell * 2.6, 0, 0, 7); ctx.stroke();
   ctx.restore();
   // bell light cone + pool
   const cone = ctx.createLinearGradient(0, 190, 0, 480);
   cone.addColorStop(0, 'rgba(255,200,110,0.22)'); cone.addColorStop(1, 'rgba(255,200,110,0)');
   ctx.fillStyle = cone;
-  ctx.beginPath(); ctx.moveTo(474, 200); ctx.lineTo(586, 200); ctx.lineTo(690, 480); ctx.lineTo(370, 480);
+  ctx.beginPath(); ctx.moveTo(456, 196); ctx.lineTo(568, 196); ctx.lineTo(672, 480); ctx.lineTo(352, 480);
   ctx.closePath(); ctx.fill();
 
   drawWalls(ctx, time);
   drawArch(ctx, state);
+  drawStatues(ctx, state, time);
   drawBellProp(ctx, state, time);
   drawDoors(ctx, state, time);
   if (room.hasStair || state.shotMode === 'warden') drawStair(ctx, state, time);
@@ -89,19 +104,19 @@ export function drawRoom(ctx, state, time) {
 function drawWalls(ctx, time) {
   // north wall: brick courses, gradient shade, ledge with thickness
   const grad = ctx.createLinearGradient(0, 0, 0, 150);
-  grad.addColorStop(0, '#54679c'); grad.addColorStop(0.7, '#3a4d7c'); grad.addColorStop(1, '#2a3a63');
+  grad.addColorStop(0, '#7a5340'); grad.addColorStop(0.7, '#5c3e30'); grad.addColorStop(1, '#422c22');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 132);
   for (let row = 0; row < 4; row++) {
     const y = row * 34;
     for (let x = -40 + (row % 2) * 46; x < 1024; x += 92) {
-      ctx.fillStyle = (row + x) % 3 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.10)';
+      ctx.fillStyle = (row + x) % 3 ? 'rgba(255,220,180,0.07)' : 'rgba(0,0,0,0.14)';
       ctx.fillRect(x + 3, y + 3, 86, 28);
-      ctx.fillStyle = 'rgba(220,235,255,0.16)'; ctx.fillRect(x + 3, y + 3, 86, 4);
+      ctx.fillStyle = 'rgba(255,224,190,0.20)'; ctx.fillRect(x + 3, y + 3, 86, 4);
       ctx.strokeStyle = 'rgba(6,10,24,0.7)'; ctx.lineWidth = 2.5; ctx.strokeRect(x + 3, y + 3, 86, 28);
     }
   }
   // ledge / cornice with lit top face + shadow under
-  ctx.fillStyle = '#6d82b4'; ctx.fillRect(0, 126, 1024, 12);
+  ctx.fillStyle = '#8a6248'; ctx.fillRect(0, 126, 1024, 12);
   ctx.fillStyle = 'rgba(255,205,110,0.65)'; ctx.fillRect(0, 126, 1024, 3);
   ctx.fillStyle = 'rgba(4,7,18,0.55)'; ctx.fillRect(0, 138, 1024, 16);
   // extruded pillars (front + side face + capital) flanking the room
@@ -111,7 +126,7 @@ function drawWalls(ctx, time) {
     ctx.save();
     const x0 = s ? 1024 : 0, x1 = s ? 958 : 66;
     const g = ctx.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, '#232f52'); g.addColorStop(1, '#3d5484');
+    g.addColorStop(0, '#2e1e16'); g.addColorStop(1, '#54382a');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(x0, 96); ctx.lineTo(x1, 150); ctx.lineTo(x1, 640); ctx.lineTo(x0, 640);
     ctx.closePath(); ctx.fill();
@@ -138,14 +153,14 @@ function drawWalls(ctx, time) {
 function drawPillar(ctx, x, y, h) {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 8, y + h, 52, 14); // cast shadow
-  ctx.fillStyle = '#2c3d68'; ctx.fillRect(x + 38, y + 18, 16, h - 18);    // side face
+  ctx.fillStyle = '#4a3226'; ctx.fillRect(x + 38, y + 18, 16, h - 18);    // side face
   const g = ctx.createLinearGradient(x, 0, x + 40, 0);
-  g.addColorStop(0, '#7d92c2'); g.addColorStop(0.5, '#54679c'); g.addColorStop(1, '#3a4d7c');
+  g.addColorStop(0, '#a87c5c'); g.addColorStop(0.5, '#7a5340'); g.addColorStop(1, '#54382a');
   ctx.fillStyle = g; ctx.fillRect(x, y + 18, 40, h - 18);                // front face
   ctx.strokeStyle = 'rgba(6,10,24,0.7)'; ctx.lineWidth = 2.5;
   for (let yy = y + 48; yy < y + h; yy += 34) { ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + 54, yy - 6); ctx.stroke(); }
-  ctx.fillStyle = '#8ba2cf'; ctx.fillRect(x - 6, y + 8, 64, 16);          // capital top
-  ctx.fillStyle = '#54679c'; ctx.fillRect(x - 6, y + 24, 64, 8);
+  ctx.fillStyle = '#b98a64'; ctx.fillRect(x - 6, y + 8, 64, 16);          // capital top
+  ctx.fillStyle = '#7a5340'; ctx.fillRect(x - 6, y + 24, 64, 8);
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3; ctx.strokeRect(x - 6, y + 8, 64, 24);
   ctx.restore();
 }
@@ -174,9 +189,9 @@ function drawArch(ctx, state) {
     ctx.quadraticCurveTo(x + w / 2, y - 48 - off * 1.6, x + w + off, y + 74);
     ctx.lineTo(x + w + off, y + h); ctx.stroke();
   };
-  frame(14, '#141f3a', 26); frame(6, '#5a76ad', 18); frame(-4, 'rgba(255,205,110,0.8)', 4);
+  frame(14, '#241612', 26); frame(6, '#8a6248', 18); frame(-4, 'rgba(255,205,110,0.8)', 4);
   // keystone
-  ctx.fillStyle = '#8ba2cf'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
+  ctx.fillStyle = '#b98a64'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(x + w / 2 - 16, y - 34); ctx.lineTo(x + w / 2 + 16, y - 34);
   ctx.lineTo(x + w / 2 + 11, y + 2); ctx.lineTo(x + w / 2 - 11, y + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
   // light spill from arch onto floor
@@ -199,7 +214,7 @@ function drawArch(ctx, state) {
 }
 
 function drawBellProp(ctx, state, time) {
-  const cx = 530, top = 148, sway = Math.sin(time * 1.3) * (2 + state.bell);
+  const cx = 512, top = 142, sway = Math.sin(time * 1.3) * (2 + state.bell);
   ctx.save();
   ctx.strokeStyle = '#aebfe2'; ctx.lineWidth = 6; ctx.setLineDash([10, 7]);
   ctx.beginPath(); ctx.moveTo(cx, 96); ctx.lineTo(cx + sway, top); ctx.stroke(); ctx.setLineDash([]);
@@ -243,7 +258,7 @@ function archedDoor(ctx, d, frame, glow) {
   ctx.moveTo(d.x - 2, d.y + d.h); ctx.lineTo(d.x - 2, d.y + 52);
   ctx.quadraticCurveTo(d.x + d.w / 2, d.y - 36, d.x + d.w + 2, d.y + 52);
   ctx.lineTo(d.x + d.w + 2, d.y + d.h); ctx.stroke();
-  ctx.fillStyle = '#5a76ad'; ctx.fillRect(d.x - 14, d.y + d.h - 4, d.w + 28, 14);
+  ctx.fillStyle = '#8a6248'; ctx.fillRect(d.x - 14, d.y + d.h - 4, d.w + 28, 14);
   ctx.fillStyle = 'rgba(220,235,255,0.35)'; ctx.fillRect(d.x - 14, d.y + d.h - 4, d.w + 28, 4);
 }
 
@@ -309,47 +324,31 @@ function drawStair(ctx, state, time) {
 }
 
 function drawProps(ctx, time) {
-  // crates, barrel, broken column, bones — set dressing with shadows
+  // Edge set-dressing only: barrel SE, broken column W. Combat space empty.
   const shadow = (x, y, rx) => { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.28, 0, 0, 7); ctx.fill(); };
   ctx.save();
-  shadow(176, 528, 52);
-  for (const [x, y, s] of [[138, 478, 54], [182, 492, 42]]) {
-    ctx.fillStyle = '#8a5f36'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3.5;
-    ctx.fillRect(x, y, s, s); ctx.strokeRect(x, y, s, s);
-    ctx.fillStyle = '#a87848'; ctx.fillRect(x, y, s, 12);
-    ctx.strokeStyle = 'rgba(10,15,34,0.65)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s, y + s); ctx.moveTo(x + s, y); ctx.lineTo(x, y + s); ctx.stroke();
-  }
   shadow(884, 560, 40);
-  ctx.fillStyle = '#7a4c2c'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3.5;
+  ctx.fillStyle = '#7a4c2c'; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 3.5;
   ctx.beginPath(); ctx.ellipse(884, 512, 30, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillRect(854, 512, 60, 42); ctx.strokeRect(854, 512, 60, 42);
   ctx.fillStyle = '#96683e'; ctx.fillRect(862, 512, 14, 42);
   ctx.strokeStyle = '#3a2403'; ctx.lineWidth = 5;
   for (const yy of [522, 542]) { ctx.beginPath(); ctx.moveTo(854, yy); ctx.lineTo(914, yy); ctx.stroke(); }
-  // broken column lying west, capital beside it
-  shadow(238, 356, 66);
-  ctx.save(); ctx.translate(238, 338); ctx.rotate(0.1);
-  ctx.fillStyle = '#7d92c2'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3.5;
-  ctx.fillRect(-58, -17, 116, 34); ctx.strokeRect(-58, -17, 116, 34);
-  ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(-58, -17, 116, 9);
-  ctx.strokeStyle = 'rgba(10,15,34,0.55)'; ctx.lineWidth = 3;
-  for (let x = -38; x < 58; x += 24) { ctx.beginPath(); ctx.moveTo(x, -17); ctx.lineTo(x, 17); ctx.stroke(); }
+  shadow(196, 352, 62);
+  ctx.save(); ctx.translate(196, 336); ctx.rotate(0.1);
+  const cg = ctx.createLinearGradient(0, -17, 0, 17);
+  cg.addColorStop(0, '#b98a64'); cg.addColorStop(1, '#6e4a34');
+  ctx.fillStyle = cg; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 3.5;
+  ctx.fillRect(-56, -16, 112, 32); ctx.strokeRect(-56, -16, 112, 32);
+  ctx.fillStyle = 'rgba(255,230,200,0.35)'; ctx.fillRect(-56, -16, 112, 8);
+  ctx.strokeStyle = 'rgba(20,10,6,0.55)'; ctx.lineWidth = 3;
+  for (let x = -36; x < 56; x += 23) { ctx.beginPath(); ctx.moveTo(x, -16); ctx.lineTo(x, 16); ctx.stroke(); }
   ctx.restore();
-  // scattered bones + coins
-  ctx.strokeStyle = '#e8e2cc'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-  for (const [x, y, a] of [[330, 540, 0.5], [700, 548, -0.4], [250, 452, 1.1]]) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-    ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.stroke();
-    ctx.fillStyle = '#e8e2cc';
-    for (const s of [-16, 16]) for (const o of [-5, 5]) { ctx.beginPath(); ctx.arc(s, o, 5, 0, 7); ctx.fill(); }
-    ctx.restore();
-  }
   ctx.restore();
 }
 
 function drawBraziers(ctx, time) {
-  for (const [x, y] of [[96, 222], [884, 206], [664, 540]]) {
+  for (const [x, y] of [[104, 226], [884, 206]]) {
     ctx.save();
     // floor light pool first
     const pool = ctx.createRadialGradient(x, y + 44, 6, x, y + 44, 130);
@@ -383,20 +382,66 @@ function drawBraziers(ctx, time) {
   }
 }
 
-// Gentle lantern warmth + vignette only — polish4 scene is lit, not murked.
+
+// Hooded stone statues flanking the arch: their ember eyes light one by
+// one as the bell tolls — the room itself shows the Warden waking.
+function drawStatues(ctx, state, time) {
+  for (const sx of [372, 636]) {
+    ctx.save(); ctx.translate(sx, 302);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(0, 66, 40, 11, 0, 0, 7); ctx.fill();
+    const g = ctx.createLinearGradient(-30, -70, 30, 66);
+    g.addColorStop(0, '#a07a5c'); g.addColorStop(0.55, '#71543f'); g.addColorStop(1, '#463326');
+    ctx.fillStyle = g; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, -78);
+    ctx.quadraticCurveTo(34, -70, 36, -6);
+    ctx.quadraticCurveTo(38, 40, 28, 64);
+    ctx.lineTo(-28, 64);
+    ctx.quadraticCurveTo(-38, 40, -36, -6);
+    ctx.quadraticCurveTo(-34, -70, 0, -78);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // robe folds + torch rim
+    ctx.strokeStyle = 'rgba(20,10,6,0.55)'; ctx.lineWidth = 3;
+    for (const fx of [-16, 0, 16]) { ctx.beginPath(); ctx.moveTo(fx, -6); ctx.quadraticCurveTo(fx * 1.3, 30, fx * 1.5, 62); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,190,110,0.75)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-32, -46); ctx.quadraticCurveTo(-38, 6, -27, 56); ctx.stroke();
+    // hood void + eyes lit by rings rung (both statues together = bell/9)
+    ctx.fillStyle = '#1c110c';
+    ctx.beginPath(); ctx.ellipse(0, -46, 19, 23, 0, 0, 7); ctx.fill();
+    const lit = state.bell / 9;
+    for (const ex of [-8, 8]) {
+      ctx.fillStyle = 'rgba(255,120,40,' + (0.12 + lit * 0.88) + ')';
+      ctx.beginPath(); ctx.arc(ex, -48, 3.6 + lit * 3 + Math.sin(time * 3 + sx) * 0.4, 0, 7); ctx.fill();
+    }
+    // plinth
+    ctx.fillStyle = '#4a3428'; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 3;
+    ctx.fillRect(-34, 64, 68, 13); ctx.strokeRect(-34, 64, 68, 13);
+    ctx.fillStyle = 'rgba(255,224,190,0.35)'; ctx.fillRect(-34, 64, 68, 4);
+    ctx.restore();
+  }
+}
+
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = v => Math.max(0, Math.min(255, v + amt));
+  return 'rgb(' + c(n >> 16 & 255) + ',' + c(n >> 8 & 255) + ',' + c(n & 255) + ')';
+}
+
+// Torchlight warmth + vignette only — polish4 scene is lit, not murked.
 export function drawDarkness(ctx, state, time) {
   const room = state.rooms[state.roomIndex];
   const lightR = room.torchRadius + state.inventory.reduce((s, r) => s + (r.light || 0), 0);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, 1024, 640);
   ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7, true);
-  ctx.fillStyle = 'rgba(4,7,18,0.13)'; ctx.fill('evenodd');
+  ctx.fillStyle = 'rgba(16,6,4,0.20)'; ctx.fill('evenodd');
   const grad = ctx.createRadialGradient(state.hero.x, state.hero.y - 10, 30, state.hero.x, state.hero.y - 10, lightR);
-  grad.addColorStop(0, 'rgba(255,195,100,0.26)'); grad.addColorStop(0.55, 'rgba(255,165,70,0.10)');
+  grad.addColorStop(0, 'rgba(255,195,100,0.30)'); grad.addColorStop(0.55, 'rgba(255,165,70,0.12)');
   grad.addColorStop(1, 'rgba(255,140,50,0)');
   ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7); ctx.fill();
   const vig = ctx.createRadialGradient(512, 320, 340, 512, 320, 760);
-  vig.addColorStop(0, 'rgba(2,4,12,0)'); vig.addColorStop(1, 'rgba(2,4,12,0.30)');
+  vig.addColorStop(0, 'rgba(2,4,12,0)'); vig.addColorStop(1, 'rgba(10,4,2,0.42)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, 1024, 640);
   ctx.restore();
 }

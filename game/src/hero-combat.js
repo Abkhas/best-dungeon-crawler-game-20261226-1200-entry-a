@@ -67,7 +67,7 @@ export function drawHero(ctx, state, time) {
   const swingP = hero.swingT > 0 ? 1 - hero.swingT / 0.26 : 0;
   ctx.save();
   ctx.translate(hero.x, hero.y + bob);
-  ctx.scale(1.34, 1.34); // polish4: hero is the biggest actor
+  ctx.scale(1.44, 1.44); // polish5: hero is the biggest actor
   // shadow + bone-cyan ground ring: hero separates from monsters at 384
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath(); ctx.ellipse(0, 52, 40, 12, 0, 0, 7); ctx.fill();
@@ -92,9 +92,17 @@ export function drawHero(ctx, state, time) {
   };
   // bright rim first (lantern halo), then fill + black edge inside it
   cloakPath();
-  ctx.strokeStyle = 'rgba(255,243,207,0.98)'; ctx.lineWidth = 12; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,220,160,0.85)'; ctx.lineWidth = 7; ctx.stroke();
   cloakPath(); ctx.fill();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5; ctx.stroke();
+  // painterly cloak folds: shaded seams down the amber cloth
+  ctx.strokeStyle = 'rgba(120,48,14,0.55)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (const fx of [-34, -18, 20, 36]) {
+    ctx.beginPath(); ctx.moveTo(fx * 0.55, -34);
+    ctx.quadraticCurveTo(fx, 8, fx * 0.9, 48); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,240,200,0.35)';
+  ctx.beginPath(); ctx.ellipse(-24, -30, 15, 30, 0.35, 0, 7); ctx.fill();
   // near-white core tunic
   ctx.fillStyle = '#fff6dd';
   ctx.beginPath();

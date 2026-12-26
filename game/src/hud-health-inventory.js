@@ -146,7 +146,7 @@ export function drawLedger(ctx, state) {
   ctx.save();
   ctx.font = '900 19px system-ui, sans-serif';
   const w = ctx.measureText(state.ledger).width + 36;
-  const x = 16, y = 142;
+  const x = 16, y = 158;
   ctx.fillStyle = 'rgba(8,12,28,0.94)';
   ctx.strokeStyle = '#7ee08a'; ctx.lineWidth = 2.5;
   roundRect(ctx, x, y, w, 40, 11); ctx.fill(); ctx.stroke();
@@ -165,7 +165,7 @@ export function drawScaleStrip(ctx) {
   ctx.fillRect(0, y, 1024, h);
   ctx.fillStyle = '#ffb340';
   ctx.fillRect(0, y, 1024, 4);
-  const parts = [['3', ' FLOORS · '], ['36', ' ROOMS · '], ['18', ' RELICS · '],
+  const parts = [['9', ' FLOORS · '], ['126', ' ROOMS · '], ['27', ' RELICS · '],
                  ['3', ' SWING-REWRITES · '], ['5', ' FOES + '], ['WARDEN', '']];
   ctx.font = '900 25px system-ui, sans-serif';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';

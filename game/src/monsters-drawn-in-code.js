@@ -1,7 +1,7 @@
-// monsters-drawn-in-code.js — all sprites/tiles/font drawn in code, no
-// external assets. 5 kinds, cool hues + pale rims (warm is hero-only),
-// distinct silhouette + scale, HP pips, hit flash, frozen tint when slowed.
-import { drawIntentIcon } from './intent-icons.js';
+// monsters-drawn-in-code.js — all sprites drawn in code, no external
+// assets. 5 kinds, painterly gradient-shaded bodies (lit crown, shaded
+// skirt, torch rim), distinct silhouette + scale, thin HP bars, hit flash,
+// frozen shell when slowed. No intent badges — decluttered combat.
 
 export function drawMonsters(ctx, state, time) {
   const sorted = [...state.monsters].sort((a, b) => a.y - b.y);
@@ -9,27 +9,35 @@ export function drawMonsters(ctx, state, time) {
     if (m.hp <= 0) continue;
     ctx.save();
     ctx.translate(m.x, m.y + Math.sin(time * 5 + m.phase) * 3);
-    ctx.scale(1.42, 1.42); // polish4: large shaded actors
+    ctx.scale(1.52, 1.52); // polish5: fewer, bigger foes
     if (m.flash > 0.25) ctx.rotate(0.16); // knockback recoil pose
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.92, m.kind.r * 0.95, 11, 0, 0, 7); ctx.fill();
-    const body = m.flash > 0.35 ? '#ffffff' : m.kind.color; // frost = shell ring, body keeps its hue
+    // painterly body: radial gradient, torchlit crown to shaded skirt
+    let body = m.kind.color;
+    if (m.flash > 0.35) body = '#ffffff';
+    else {
+      const bg = ctx.createRadialGradient(-m.kind.r * 0.35, -m.kind.r * 0.7, 6, 0, 0, m.kind.r * 1.65);
+      bg.addColorStop(0, lighten(m.kind.color, 34));
+      bg.addColorStop(0.55, m.kind.color);
+      bg.addColorStop(1, lighten(m.kind.color, -72));
+      body = bg;
+    }
     ({ swarm: drawSwarm, caster: drawCaster, brute: drawBrute,
        lunger: drawLunger, stalker: drawStalker })[m.kind.id](ctx, m, body, time);
-    // top-light shading + pale rim so bodies read shaded, not flat icons
-    ctx.save(); ctx.globalCompositeOperation = 'source-atop';
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(230,242,255,0.55)'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(0, -4, m.kind.r * 0.92, Math.PI * 1.15, Math.PI * 1.75); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.30)';
-    ctx.beginPath(); ctx.ellipse(-m.kind.r * 0.32, -m.kind.r * 0.55, m.kind.r * 0.34, m.kind.r * 0.2, -0.6, 0, 7); ctx.fill();
+    // warm torch rim on the lit side + soft crown highlight
+    ctx.strokeStyle = 'rgba(255,196,120,0.8)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, -4, m.kind.r * 0.94, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,240,215,0.34)';
+    ctx.beginPath(); ctx.ellipse(-m.kind.r * 0.34, -m.kind.r * 0.58, m.kind.r * 0.36, m.kind.r * 0.2, -0.6, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(10,6,10,0.28)';
+    ctx.beginPath(); ctx.ellipse(m.kind.r * 0.3, m.kind.r * 0.55, m.kind.r * 0.5, m.kind.r * 0.3, -0.5, 0, 7); ctx.fill();
     if (m.slow > 0) {                          // frost shell
       ctx.strokeStyle = 'rgba(174,233,255,0.9)'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(0, -6, m.kind.r + 7, 0, 7); ctx.stroke();
     }
     ctx.restore();
     drawHpPips(ctx, m);
-    drawIntentIcon(ctx, m, time);
   }
 }
 
@@ -99,7 +107,14 @@ function drawCaster(ctx, m, body, time) {      // tall hooded cantor + staff
 function drawBrute(ctx, m, body, time) {       // wide sump brute, huge fists
   ctx.fillStyle = body; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.ellipse(0, 2, 54, 50, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(223,247,239,0.35)';    // belly plate
+  // stone horns + shoulder pads: brute reads armoured, not a blob
+  ctx.fillStyle = '#e8e2cc'; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 3.5;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 30, -42); ctx.quadraticCurveTo(s * 58, -58, s * 62, -84);
+    ctx.quadraticCurveTo(s * 44, -66, s * 40, -44); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(223,247,239,0.22)';    // belly plate
   ctx.beginPath(); ctx.ellipse(0, 18, 32, 28, 0, 0, 7); ctx.fill();
   for (const s of [-1, 1]) {                   // fists
     ctx.fillStyle = body; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
@@ -174,4 +189,10 @@ function feet(ctx, dx, y, time, phase) {
     ctx.ellipse(s * dx, y + Math.max(0, Math.sin(time * 9 + phase + (s > 0 ? 3.14 : 0))) * -4, 11, 6, 0, 0, 7);
     ctx.fill();
   }
+}
+
+function lighten(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = v => Math.max(0, Math.min(255, v + amt));
+  return 'rgb(' + c(n >> 16 & 255) + ',' + c(n >> 8 & 255) + ',' + c(n & 255) + ')';
 }

@@ -1,6 +1,6 @@
 // BELLDEEP entry program (Node 22, standard library only): every loud relic door rings the
-// dungeon bell toward 9/9 and the Warden, quiet doors pay scraps instead — 3 floors, 36 rooms,
-// 18 relics, 5 monster kinds, gear that rewrites your swing. The game is this directory's game/
+// dungeon bell toward 9/9 and the Warden, quiet doors pay scraps instead — 9 floors, 126 rooms,
+// 27 relics, 5 monster kinds, gear that rewrites your swing. The game is this directory's game/
 // folder, plain static files a desktop browser loads offline (game/index.html and its ES modules,
 // no library and no network request), and this program hands it in: it copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the

@@ -79,13 +79,15 @@ export function drawLoot(ctx, state, time) {
 // Floating loot labels drawn as a top pass (above sprites and darkness)
 // so a price is never occluded by the hero or a monster standing on it.
 export function drawLootLabels(ctx, state, time) {
-  for (const l of state.loot) {
+  // polish5 declutter: only the relic carries a price tag in-world
+  for (const l of state.loot.filter(l => l.kind === 'relic')) {
     const bob = Math.sin(time * 3 + l.bob) * 4;
     ctx.save(); ctx.translate(l.x, l.y + bob);
     // floating label, icon matches lit inventory slot
     ctx.font = '900 20px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    const label = l.kind === 'scrap' ? '+' + l.amount + ' SCRAPS' : l.kind === 'heart' ? '+14 HP' : '+1 RING · ' + l.relic.name;
+    const multi = state.loot.filter(x => x.kind === 'relic').length > 1;
+    const label = multi ? l.relic.name : '+1 RING · ' + l.relic.name;
     const lw = ctx.measureText(label).width + 22;
     ctx.fillStyle = 'rgba(8,12,28,0.88)';
     ctx.beginPath(); ctx.roundRect(-lw / 2, -62, lw, 30, 9); ctx.fill();

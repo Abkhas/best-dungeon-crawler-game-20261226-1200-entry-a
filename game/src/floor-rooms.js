@@ -1,9 +1,13 @@
-// floor-rooms.js — 3 floors x 12 rooms = 36 rooms, counted in code.
-// Each floor grows harder: darker/thinner torch, denser+tougher monster
-// mixes, more loud temptation. Rooms are seeded so a run is reproducible.
-export const FLOORS = 3;
-export const ROOMS_PER_FLOOR = 12;
-export const TOTAL_ROOMS = FLOORS * ROOMS_PER_FLOOR; // 36
+// floor-rooms.js — 9 floors x 14 rooms = 126 rooms, counted in code.
+// Nine floors for nine rings: each floor is named, grows darker and
+// tougher, and tempts louder. Rooms are seeded so a run is reproducible.
+export const FLOORS = 9;
+export const ROOMS_PER_FLOOR = 14;
+export const TOTAL_ROOMS = FLOORS * ROOMS_PER_FLOOR; // 126
+export const FLOOR_NAMES = ['THE ASH VESTRY','THE QUIET GALLERY','THE MOTH STAIR',
+  'THE DROWNED CHOIR','THE CRACKED CHOIR','THE EMBER VAULT','THE BONE ORCHARD',
+  'THE LAST CONFESSIONAL','THE WARDEN\'S THROAT'];
+const TINTS = ['#8a5f4a','#855a48','#7d5546','#76503f','#6e4a3c','#654438','#5c3e34','#52362e','#482e2a'];
 
 export function seededRandom(seed) {
   let s = seed >>> 0 || 1;
@@ -15,14 +19,15 @@ export function generateFloor(floor, seed) {
   const rooms = [];
   for (let i = 0; i < ROOMS_PER_FLOOR; i++) {
     rooms.push({
-      floor, index: i,
-      gridX: i % 4, gridY: Math.floor(i / 4),
-      monsterCount: Math.min(3 + floor + Math.floor(i / 3), 8),
-      torchRadius: 330 - floor * 28,               // thinner light deeper
-      hpScale: 1 + (floor - 1) * 0.45 + i * 0.03,  // tougher deeper
-      loudRich: rnd() < 0.35 + floor * 0.15,
+      floor, index: i, name: FLOOR_NAMES[floor - 1],
+      gridX: i % 5, gridY: Math.floor(i / 5),
+      // fewer, bigger foes: 3 early, 5 deep — combat reads at a glance
+      monsterCount: Math.min(3 + Math.floor((floor - 1) / 3) + Math.floor(i / 6), 5),
+      torchRadius: Math.max(225, 340 - floor * 13),   // thinner light deeper
+      hpScale: 1 + (floor - 1) * 0.2 + i * 0.02,      // tougher deeper
+      loudRich: rnd() < Math.min(0.8, 0.3 + floor * 0.05),
       hasStair: i === ROOMS_PER_FLOOR - 1,
-      tint: ['#2a4066', '#24365c', '#1d2c4c'][floor - 1],
+      tint: TINTS[floor - 1],
       rubbleSeed: Math.floor(rnd() * 1e9),
     });
   }

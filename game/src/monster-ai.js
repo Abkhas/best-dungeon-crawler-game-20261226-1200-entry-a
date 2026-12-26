@@ -4,7 +4,7 @@
 export const MONSTER_KINDS = [
   { id: 'swarm',   name: 'Gloam Pup',    r: 26, hp: 18, speed: 118, dmg: 6,  color: '#3fa7a0', intent: 'chase' },
   { id: 'caster',  name: 'Veil Cantor',  r: 34, hp: 26, speed: 62,  dmg: 9,  color: '#7a5fd0', intent: 'cast' },
-  { id: 'brute',   name: 'Sump Brute',   r: 52, hp: 78, speed: 44,  dmg: 14, color: '#5b7fa6', intent: 'slam' },
+  { id: 'brute',   name: 'Sump Brute',   r: 52, hp: 78, speed: 44,  dmg: 14, color: '#4a6d96', intent: 'slam' },
   { id: 'lunger',  name: 'Thorn Skitter',r: 30, hp: 24, speed: 92,  dmg: 10, color: '#69b36a', intent: 'lunge' },
   { id: 'stalker', name: 'Hooded Umbra', r: 36, hp: 34, speed: 104, dmg: 11, color: '#2e8fa3', intent: 'flank' },
 ];

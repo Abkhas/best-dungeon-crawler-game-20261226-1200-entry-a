@@ -9,15 +9,15 @@ import { roundRect } from './bell-counter.js';
 // Both door tags print their price AND what the price buys, on the choice.
 export const SILENCE_COST_SCRAPS = 12;
 export function priceLoudDoor(relic) {
-  return { kind: 'loud', rings: 1, relic, label: 'BELL DOOR +1 RING', sub: 'relic: ' + relic.name };
+  return { kind: 'loud', rings: 1, relic, label: 'BELL DOOR +1 RING', sub: relic.name + ' beyond' };
 }
 export function priceQuietDoor(floor) {
-  return { kind: 'quiet', rings: 0, scraps: 3 + floor, label: 'QUIET DOOR +' + (3 + floor) + ' SCRAPS', sub: SILENCE_COST_SCRAPS + ' scraps buy -1 RING' };
+  return { kind: 'quiet', rings: 0, scraps: 3 + floor, label: 'QUIET DOOR +' + (3 + floor) + ' SCRAPS', sub: SILENCE_COST_SCRAPS + ' buy -1 RING' };
 }
 
 // Draw one priced tag plate. loud = amber bell icon; quiet = scrap gear icon.
 export function drawDoorTag(ctx, x, y, price, pulse) {
-  const w = 236, h = 54;
+  const w = 224, h = 50;
   ctx.save();
   ctx.fillStyle = 'rgba(8,12,28,0.94)';
   ctx.strokeStyle = price.kind === 'loud' ? '#ffb340' : '#8fd8c8';
