@@ -127,27 +127,28 @@ function poseShot(state, shot) {
     state.bell = 7; state.scraps = 17;
     state.hero.x = 430; state.hero.y = 382; state.hero.hp = 62; state.hero.swingT = 0.15;
     state.hero.walkPhase = 2.1;
-    state.aim = { x: 618, y: 318 };
-    state.hero.aimAngle = Math.atan2(318 - 364, 618 - 430);
+    state.aim = { x: 648, y: 332 };
+    state.hero.aimAngle = Math.atan2(332 - 364, 648 - 430);
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [
-      M(0, 566, 298, 0.4, 0.8),      // swarm, hit, intent !
-      M(3, 600, 448, 0.65, 0.9),     // lunger, intent >>
+      M(0, 584, 312, 0.4, 0.8),      // swarm, hit, intent !
+      M(3, 624, 466, 0.65, 0.9),     // lunger, intent >>
       M(2, 176, 356, 0.8, 0.4),      // brute west, wide silhouette
       M(1, 306, 288, 1, 0.85),       // caster charging, star
       M(4, 318, 466, 0.9, 0.2),      // stalker flanking close
     ];
     state.monsters[0].slow = 1.2; state.monsters[0].flash = 0.3;
     state.monsters[1].slow = 0.8;
-    state.loot = [loot(548, 522, 'scrap', 3), loot(408, 548, 'heart'),
-                  loot(472, 264, 'relic', 1, relicById('frost-bell'))];
+    // cover loot: scrap + heart only, both clear of sprites (relic label
+    // duplicated the loud-door tag and stacked under the bell prop)
+    state.loot = [loot(512, 566, 'scrap', 3), loot(408, 548, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 548, y: 276, t: 0.22, dur: 0.3 },
-      { kind: 'star', x: 578, y: 424, t: 0.18, dur: 0.3 },
-      { kind: 'dmg', x: 566, y: 238, text: '18', crit: false, t: 0.7, dur: 0.85 },
-      { kind: 'dmg', x: 612, y: 392, text: '28', crit: true, t: 0.62, dur: 0.85 },
+      { kind: 'star', x: 584, y: 290, t: 0.22, dur: 0.3 },
+      { kind: 'star', x: 608, y: 444, t: 0.18, dur: 0.3 },
+      { kind: 'dmg', x: 648, y: 258, text: '18', crit: false, t: 0.7, dur: 0.85 },
+      { kind: 'dmg', x: 684, y: 444, text: '28', crit: true, t: 0.62, dur: 0.85 },
     ];
   } else if (shot === 'door') {
     state.floor = 1; state.rooms = generateFloor(1, state.seed);

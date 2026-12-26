@@ -94,6 +94,18 @@ export function drawWarden(ctx, state, time) {
     }
   }
   ctx.restore();
+  if (!w.awake) {
+    // nameplate under the arch: the boss is NAMED on the cover, not a blob
+    ctx.save();
+    ctx.fillStyle = 'rgba(8,12,28,0.94)';
+    ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(680, 334, 184, 38, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffdf9e';
+    ctx.font = '900 25px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('THE WARDEN', 772, 354);
+    ctx.restore();
+  }
   if (state.shockwave) {
     const s = state.shockwave;
     ctx.save();

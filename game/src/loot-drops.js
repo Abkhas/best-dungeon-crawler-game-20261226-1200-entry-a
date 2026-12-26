@@ -68,6 +68,9 @@ export function drawLoot(ctx, state, time) {
     ctx.font = '900 20px system-ui, sans-serif';
     ctx.textAlign = 'center';
     const label = l.kind === 'scrap' ? '+' + l.amount + ' SCRAPS' : l.kind === 'heart' ? '+14 HP' : l.relic.name;
+    const lw = ctx.measureText(label).width + 22;
+    ctx.fillStyle = 'rgba(8,12,28,0.88)';
+    ctx.beginPath(); ctx.roundRect(-lw / 2, -62, lw, 30, 9); ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(5,8,20,0.9)';
     ctx.strokeText(label, 0, -40);
     ctx.fillStyle = '#ffffff'; ctx.fillText(label, 0, -40);

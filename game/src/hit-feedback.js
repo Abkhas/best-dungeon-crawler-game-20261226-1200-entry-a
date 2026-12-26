@@ -32,9 +32,9 @@ export function drawSwing(ctx, state) {
     ctx.lineTo(Math.cos(sweep) * s.reach, Math.sin(sweep) * s.reach);
     ctx.stroke();
     if (s.shape === 'cone') {                 // frost shards inside cone
-      ctx.fillStyle = 'rgba(235,250,255,0.98)';
-      for (let i = 0; i < 14; i++) {
-        const a = s.angle - s.arc / 2 + (i / 14) * s.arc * Math.min(1, p * 1.3);
+      ctx.fillStyle = 'rgba(235,250,255,0.85)';
+      for (let i = 0; i < 9; i++) {
+        const a = s.angle - s.arc / 2 + (i / 9) * s.arc * Math.min(1, p * 1.3);
         const r = 60 + ((i * 53) % 150);
         const x = Math.cos(a) * r, y = Math.sin(a) * r;
         ctx.save(); ctx.translate(x, y); ctx.rotate(a);

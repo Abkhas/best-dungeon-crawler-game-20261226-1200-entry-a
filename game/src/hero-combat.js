@@ -67,9 +67,11 @@ export function drawHero(ctx, state, time) {
   const swingP = hero.swingT > 0 ? 1 - hero.swingT / 0.26 : 0;
   ctx.save();
   ctx.translate(hero.x, hero.y + bob);
-  // shadow
+  // shadow + bone-cyan ground ring: hero separates from monsters at 384
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath(); ctx.ellipse(0, 52, 40, 12, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(184,241,232,0.95)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(0, 52, 46, 14, 0, 0, 7); ctx.stroke();
   if (hero.iframes > 0 && Math.floor(time * 18) % 2 === 0) ctx.globalAlpha = 0.55;
   // cloak (warm amber, the only warm figure)
   const cloak = ctx.createLinearGradient(0, -58, 0, 54);
@@ -77,15 +79,21 @@ export function drawHero(ctx, state, time) {
   cloak.addColorStop(0.55, '#f07f2e');
   cloak.addColorStop(1, '#b44a1e');
   ctx.fillStyle = cloak;
-  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(0, -62);
-  ctx.quadraticCurveTo(48, -54, 50, -4);
-  ctx.quadraticCurveTo(52, 36, 38, 56);
-  ctx.lineTo(18, 43); ctx.lineTo(0, 58); ctx.lineTo(-18, 43); ctx.lineTo(-38, 56);
-  ctx.quadraticCurveTo(-52, 36, -50, -4);
-  ctx.quadraticCurveTo(-48, -54, 0, -62);
-  ctx.fill(); ctx.stroke();
+  const cloakPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, -62);
+    ctx.quadraticCurveTo(48, -54, 50, -4);
+    ctx.quadraticCurveTo(52, 36, 38, 56);
+    ctx.lineTo(18, 43); ctx.lineTo(0, 58); ctx.lineTo(-18, 43); ctx.lineTo(-38, 56);
+    ctx.quadraticCurveTo(-52, 36, -50, -4);
+    ctx.quadraticCurveTo(-48, -54, 0, -62);
+    ctx.closePath();
+  };
+  // bright rim first (lantern halo), then fill + black edge inside it
+  cloakPath();
+  ctx.strokeStyle = 'rgba(255,243,207,0.98)'; ctx.lineWidth = 12; ctx.stroke();
+  cloakPath(); ctx.fill();
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5; ctx.stroke();
   // near-white core tunic
   ctx.fillStyle = '#fff6dd';
   ctx.beginPath();
