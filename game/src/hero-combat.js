@@ -79,34 +79,39 @@ export function drawHero(ctx, state, time) {
   ctx.fillStyle = cloak;
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(0, -60);
-  ctx.quadraticCurveTo(38, -52, 40, -6);
-  ctx.quadraticCurveTo(42, 34, 30, 54);
-  ctx.lineTo(14, 42); ctx.lineTo(0, 56); ctx.lineTo(-14, 42); ctx.lineTo(-30, 54);
-  ctx.quadraticCurveTo(-42, 34, -40, -6);
-  ctx.quadraticCurveTo(-38, -52, 0, -60);
+  ctx.moveTo(0, -62);
+  ctx.quadraticCurveTo(48, -54, 50, -4);
+  ctx.quadraticCurveTo(52, 36, 38, 56);
+  ctx.lineTo(18, 43); ctx.lineTo(0, 58); ctx.lineTo(-18, 43); ctx.lineTo(-38, 56);
+  ctx.quadraticCurveTo(-52, 36, -50, -4);
+  ctx.quadraticCurveTo(-48, -54, 0, -62);
   ctx.fill(); ctx.stroke();
   // near-white core tunic
   ctx.fillStyle = '#fff6dd';
   ctx.beginPath();
-  ctx.moveTo(0, -34); ctx.lineTo(17, 8); ctx.lineTo(10, 42); ctx.lineTo(-10, 42); ctx.lineTo(-17, 8);
+  ctx.moveTo(0, -34); ctx.lineTo(22, 8); ctx.lineTo(13, 44); ctx.lineTo(-13, 44); ctx.lineTo(-22, 8);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(10,15,34,0.55)'; ctx.lineWidth = 3; ctx.stroke();
   // belt + bell buckle
-  ctx.fillStyle = '#3a2403'; ctx.fillRect(-18, 16, 36, 9);
+  ctx.fillStyle = '#3a2403'; ctx.fillRect(-22, 16, 44, 9);
   ctx.fillStyle = '#ffd94d';
   ctx.beginPath(); ctx.arc(0, 20, 7, 0, 7); ctx.fill();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 2.5; ctx.stroke();
   // hood + face
-  ctx.fillStyle = '#ffcf7a';
+  ctx.fillStyle = '#f07f2e';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(0, -46, 25, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -46, 27, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffcf7a';
+  ctx.beginPath(); ctx.arc(0, -46, 21, 0, 7); ctx.fill();
   ctx.fillStyle = '#ffe3b3';
-  ctx.beginPath(); ctx.arc(0, -42, 16, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -42, 15, 0, 7); ctx.fill();
   ctx.fillStyle = '#14213d';
   ctx.beginPath(); ctx.arc(-6, -44, 2.8, 0, 7); ctx.arc(6, -44, 2.8, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#14213d'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(0, -36, 6, 0.25, Math.PI - 0.25); ctx.stroke();
+  ctx.strokeStyle = '#14213d'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-11, -52); ctx.lineTo(-2, -49); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(11, -52); ctx.lineTo(2, -49); ctx.stroke();
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(-4, -34); ctx.lineTo(5, -34); ctx.stroke();
   // scarf tail
   ctx.fillStyle = '#e34f6a';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
@@ -121,11 +126,12 @@ export function drawHero(ctx, state, time) {
   // lantern: bright core + cage
   ctx.fillStyle = '#fff3cf';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
-  roundBox(ctx, -68, 20, 28, 34, 6); ctx.fill(); ctx.stroke();
+  roundBox(ctx, -72, 16, 34, 42, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffb340';
-  ctx.beginPath(); ctx.arc(-54, 37, 8 + Math.sin(time * 9) * 1.2, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(-55, 37, 10 + Math.sin(time * 9) * 1.2, 0, 7); ctx.fill();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(-68, 30); ctx.lineTo(-40, 30); ctx.moveTo(-68, 44); ctx.lineTo(-40, 44); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-72, 29); ctx.lineTo(-38, 29); ctx.moveTo(-72, 45); ctx.lineTo(-38, 45); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-55, 14, 9, Math.PI, 0); ctx.stroke();
   // sword arm (right), rotated by aim + swing sweep
   const armA = hero.aimAngle + (hero.swingT > 0 ? -0.9 + swingP * 1.8 : 0.35);
   ctx.save();

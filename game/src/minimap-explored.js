@@ -11,11 +11,11 @@ export function drawMinimap(ctx, state, time) {
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 27px system-ui, sans-serif';
+  ctx.font = '900 24px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText('FLOOR ' + state.floor + '/3', x + 14, y + 24);
   ctx.fillStyle = '#b8f1e8';
-  ctx.font = '800 17px system-ui, sans-serif';
+  ctx.font = '800 16px system-ui, sans-serif';
   ctx.textAlign = 'right';
   ctx.fillText(state.explored.size + '/' + ROOMS_PER_FLOOR, x + w - 12, y + 24);
   // 4x3 room grid

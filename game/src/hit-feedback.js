@@ -19,7 +19,7 @@ export function drawSwing(ctx, state) {
     // filled cone/arc wedge, brightest at the leading edge
     const grad = ctx.createRadialGradient(0, 0, 20, 0, 0, s.reach);
     grad.addColorStop(0, hexA(s.color, 0.10));
-    grad.addColorStop(0.75, hexA(s.color, 0.42 * (1 - p * 0.55)));
+    grad.addColorStop(0.75, hexA(s.color, 0.62 * (1 - p * 0.45)));
     grad.addColorStop(1, hexA(s.color, 0.05));
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.moveTo(0, 0);
@@ -32,7 +32,7 @@ export function drawSwing(ctx, state) {
     ctx.lineTo(Math.cos(sweep) * s.reach, Math.sin(sweep) * s.reach);
     ctx.stroke();
     if (s.shape === 'cone') {                 // frost shards inside cone
-      ctx.fillStyle = 'rgba(220,246,255,0.95)';
+      ctx.fillStyle = 'rgba(235,250,255,0.98)';
       for (let i = 0; i < 14; i++) {
         const a = s.angle - s.arc / 2 + (i / 14) * s.arc * Math.min(1, p * 1.3);
         const r = 60 + ((i * 53) % 150);
@@ -55,7 +55,7 @@ export function drawImpactStars(ctx, state) {
     ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
-      const r = i % 2 ? 13 : 34 * (1 + p * 0.5);
+      const r = i % 2 ? 11 : 27 * (1 + p * 0.5);
       const a = i * Math.PI / 5;
       i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
     }

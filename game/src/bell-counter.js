@@ -28,28 +28,27 @@ export function drawBellCounter(ctx, state) {
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffdf9e';
-  ctx.font = '900 62px system-ui, sans-serif';
+  ctx.font = '900 52px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('BELL ' + state.bell + '/9', x + 18, y + 38);
-  // 9 ember pips, grouped 3+3+3, lit = rung
+  ctx.fillText('BELL ' + state.bell + '/9', x + 16, y + 34);
+  ctx.fillStyle = state.bell >= 9 ? '#ffb340' : '#b8f1e8';
+  ctx.font = '800 20px system-ui, sans-serif';
+  ctx.fillText(state.bell >= 9 ? 'WARDEN AWAKE!' : 'WARDEN WAKES AT 9/9', x + 18, y + 76);
+  // 9 ember pips as a 3+3+3 grid at the plate's right edge, lit = rung
   for (let i = 0; i < 9; i++) {
-    const px = x + 22 + i * 24 + Math.floor(i / 3) * 10;
-    const py = y + 76;
+    const px = x + w - 56 + (i % 3) * 24;
+    const py = y + 24 + Math.floor(i / 3) * 26;
     ctx.beginPath();
-    ctx.moveTo(px, py - 10); ctx.lineTo(px + 8, py + 6); ctx.lineTo(px - 8, py + 6);
+    ctx.moveTo(px, py - 11); ctx.lineTo(px + 9, py + 7); ctx.lineTo(px - 9, py + 7);
     ctx.closePath();
     if (i < state.bell) {
       ctx.fillStyle = '#ffb340'; ctx.fill();
       ctx.fillStyle = '#fff3cf';
-      ctx.beginPath(); ctx.arc(px, py - 1, 3, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py - 1, 3.2, 0, 7); ctx.fill();
     } else {
-      ctx.strokeStyle = 'rgba(255,179,64,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,179,64,0.6)'; ctx.lineWidth = 2.2; ctx.stroke();
     }
   }
-  ctx.fillStyle = state.bell >= 9 ? '#ffb340' : '#b8f1e8';
-  ctx.font = '800 21px system-ui, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(state.bell >= 9 ? 'WARDEN AWAKE!' : 'WARDEN WAKES AT 9/9', x + w - 14, y + 78);
   ctx.restore();
 }
 

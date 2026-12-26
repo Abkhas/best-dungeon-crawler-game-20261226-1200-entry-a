@@ -139,8 +139,8 @@ function drawBellProp(ctx, state, time) {
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3; ctx.stroke();
   // pip row engraved on the bell: 9, lit = rung (matches counter exactly)
   for (let i = 0; i < 9; i++) {
-    const px = -44 + i * 11;
-    ctx.beginPath(); ctx.arc(px, 66, 4.6, 0, 7);
+    const px = -48 + i * 12;
+    ctx.beginPath(); ctx.arc(px, 66, 5.6, 0, 7);
     if (i < state.bell) { ctx.fillStyle = '#fff3cf'; ctx.fill(); }
     else { ctx.strokeStyle = 'rgba(58,36,3,0.8)'; ctx.lineWidth = 2; ctx.stroke(); }
   }
@@ -198,7 +198,7 @@ function drawDoors(ctx, state, time) {
     ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3; ctx.stroke();
   }
   ctx.restore();
-  drawDoorTag(ctx, 148, 500, priceQuietDoor(state.floor), nearHero(state, q));
+  drawDoorTag(ctx, 148, 524, priceQuietDoor(state.floor), nearHero(state, q));
 }
 
 function nearHero(state, door) {
@@ -260,7 +260,7 @@ export function drawDarkness(ctx, state, time) {
   ctx.fillStyle = grad;
   ctx.beginPath(); ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7); ctx.fill();
   // pool rim so the light edge reads at thumbnail size
-  ctx.strokeStyle = 'rgba(255,179,64,0.28)'; ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(255,179,64,0.17)'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.arc(state.hero.x, state.hero.y - 10, lightR - 4, 0, 7); ctx.stroke();
   ctx.restore();
 }

@@ -133,19 +133,19 @@ function poseShot(state, shot) {
     state.nextRelic = relicById('frost-bell');
     state.monsters = [
       M(0, 566, 298, 0.4, 0.8),      // swarm, hit, intent !
-      M(3, 596, 446, 0.65, 0.9),     // lunger, intent >>
-      M(2, 688, 528, 0.8, 0.4),      // brute low-right
-      M(1, 292, 302, 1, 0.85),       // caster charging, star
-      M(4, 252, 452, 0.9, 0.2),      // stalker flanking
+      M(3, 600, 448, 0.65, 0.9),     // lunger, intent >>
+      M(2, 176, 356, 0.8, 0.4),      // brute west, wide silhouette
+      M(1, 306, 288, 1, 0.85),       // caster charging, star
+      M(4, 318, 466, 0.9, 0.2),      // stalker flanking close
     ];
-    state.monsters[0].slow = 1.2; state.monsters[0].flash = 0.9;
+    state.monsters[0].slow = 1.2; state.monsters[0].flash = 0.3;
     state.monsters[1].slow = 0.8;
-    state.loot = [loot(512, 486, 'scrap', 3), loot(338, 522, 'heart'),
-                  loot(628, 318, 'relic', 1, relicById('frost-bell'))];
+    state.loot = [loot(548, 522, 'scrap', 3), loot(408, 548, 'heart'),
+                  loot(472, 264, 'relic', 1, relicById('frost-bell'))];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 566, y: 288, t: 0.22, dur: 0.3 },
-      { kind: 'star', x: 596, y: 436, t: 0.18, dur: 0.3 },
+      { kind: 'star', x: 548, y: 276, t: 0.22, dur: 0.3 },
+      { kind: 'star', x: 578, y: 424, t: 0.18, dur: 0.3 },
       { kind: 'dmg', x: 566, y: 238, text: '18', crit: false, t: 0.7, dur: 0.85 },
       { kind: 'dmg', x: 612, y: 392, text: '28', crit: true, t: 0.62, dur: 0.85 },
     ];
@@ -161,7 +161,7 @@ function poseShot(state, shot) {
     state.nextRelic = relicById('ember-hammer');
     state.monsters = [M(0, 586, 348, 0.55, 0.7), M(1, 306, 300, 1, 0.6), M(3, 648, 492, 0.9, 0.85)];
     state.monsters[0].flash = 0.9;
-    state.loot = [loot(540, 500, 'scrap', 3), loot(352, 516, 'heart')];
+    state.loot = [loot(540, 500, 'scrap', 3), loot(398, 540, 'heart')];
     state.swingFx = { shape: 'arc', angle: state.hero.aimAngle, arc: 2.5, reach: 185, color: '#ff9a3c', t: 0.16, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 586, y: 338, t: 0.22, dur: 0.3 },
@@ -178,11 +178,11 @@ function poseShot(state, shot) {
     state.inventory = ['lantern-oil', 'iron-heart', 'scrap-purse', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [M(2, 612, 352, 0.45, 0.7), M(0, 540, 452, 0.4, 0.8),
-                      M(1, 280, 292, 0.85, 0.9), M(4, 700, 520, 0.9, 0.3)];
-    state.monsters[0].slow = 1.4; state.monsters[0].flash = 0.9;
+                      M(1, 280, 292, 0.85, 0.9), M(4, 714, 490, 0.9, 0.3)];
+    state.monsters[0].slow = 1.4; state.monsters[0].flash = 0.3;
     state.monsters[1].slow = 1.0;
-    state.loot = [loot(500, 522, 'relic', 1, relicById('frost-bell')),
-                  loot(646, 470, 'scrap', 3), loot(320, 500, 'heart')];
+    state.loot = [loot(466, 548, 'relic', 1, relicById('frost-bell')),
+                  loot(578, 562, 'scrap', 3), loot(382, 520, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.15, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 612, y: 340, t: 0.22, dur: 0.3 },
@@ -199,11 +199,11 @@ function poseShot(state, shot) {
     state.hero.aimAngle = Math.atan2(352 - 434, 712 - 500);
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('second-bell');
-    state.warden = { x: 778, y: 330, r: 62, hp: 320, speed: 86, awake: true, enterT: 1 };
+    state.warden = { x: 788, y: 288, r: 62, hp: 320, speed: 86, awake: true, enterT: 1 };
     state.shockwave = { x: 596, y: 205, r: 300, t: 0.62 };
     state.wakeBanner = 2;
-    state.monsters = [M(0, 356, 340, 0.7, 0.8), M(3, 640, 500, 0.8, 0.9), M(1, 268, 452, 0.9, 0.7)];
-    state.loot = [loot(604, 560, 'heart'), loot(420, 548, 'scrap', 3)];
+    state.monsters = [M(0, 356, 340, 0.7, 0.8), M(3, 660, 522, 0.8, 0.9), M(1, 268, 452, 0.9, 0.7)];
+    state.loot = [loot(548, 572, 'heart'), loot(448, 578, 'scrap', 3)];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.13, dur: 0.26 };
     state.fx = [{ kind: 'dmg', x: 712, y: 300, text: '18', crit: false, t: 0.7, dur: 0.85 }];
   }
