@@ -4,7 +4,7 @@
 // descend/escape past it to win, or it (or HP 0) ends the run.
 export function wakeWarden(state) {
   state.warden = { x: 820, y: 235, r: 62, hp: 320, speed: 86, awake: true, enterT: 0 };
-  state.shockwave = { x: 596, y: 205, r: 30, t: 1 };
+  state.shockwave = { x: 530, y: 205, r: 30, t: 1 };
   state.shake = 9;
 }
 
@@ -49,8 +49,9 @@ export function drawWarden(ctx, state, time) {
   ctx.beginPath(); ctx.ellipse(0, 86, 66, 16, 0, 0, 7); ctx.fill();
   // cloak bulk
   const grad = ctx.createLinearGradient(0, -95, 0, 90);
-  grad.addColorStop(0, w.awake ? '#3a1e4c' : '#24365c');
-  grad.addColorStop(1, '#070a18');
+  grad.addColorStop(0, w.awake ? '#6e3a8c' : '#4a3a7c');
+  grad.addColorStop(0.55, '#34245e');
+  grad.addColorStop(1, '#181030');
   ctx.fillStyle = grad;
   ctx.strokeStyle = w.awake ? '#e34fd0' : 'rgba(227,79,208,0.75)';
   ctx.lineWidth = 4;
@@ -71,19 +72,36 @@ export function drawWarden(ctx, state, time) {
   ctx.lineTo(36, -92); ctx.lineTo(-36, -92); ctx.lineTo(-28, -102);
   ctx.quadraticCurveTo(-26, -124, 0, -128);
   ctx.fill(); ctx.stroke();
-  // hood void + ember eyes
-  ctx.fillStyle = '#03050d';
-  ctx.beginPath(); ctx.ellipse(0, -58, 34, 38, 0, 0, 7); ctx.fill();
+  // robe shading: lit left fold + magenta rim (never a dark blob)
+  ctx.strokeStyle = 'rgba(255,170,240,0.85)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-56, -58); ctx.quadraticCurveTo(-64, 10, -48, 82); ctx.stroke();
+  ctx.strokeStyle = 'rgba(184,241,232,0.5)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(56, -58); ctx.quadraticCurveTo(64, 10, 48, 82); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.beginPath(); ctx.ellipse(-24, -6, 18, 62, 0.18, 0, 7); ctx.fill();
+  // pale bell-mask face with horns: readable face, not a void
+  ctx.strokeStyle = '#e8e2cc'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 26, -88);
+    ctx.quadraticCurveTo(s * 58, -104, s * 62, -138); ctx.stroke(); }
+  ctx.fillStyle = '#e8e2cc'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(0, -58, 31, 38, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(120,90,160,0.35)';
+  ctx.beginPath(); ctx.ellipse(12, -52, 15, 30, 0, 0, 7); ctx.fill();
+  // fanged grin carved in the mask
+  ctx.strokeStyle = '#241243'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, -38, 17, 0.25, Math.PI - 0.25); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  for (const fx of [-11, 0, 11]) { ctx.beginPath(); ctx.moveTo(fx - 4, -30); ctx.lineTo(fx + 4, -30); ctx.lineTo(fx, -18); ctx.closePath(); ctx.fill(); }
   const glow = w.awake ? 1 : 0.75 + Math.sin(time * 2.4) * 0.25;
   for (const ex of [-14, 14]) {
-    ctx.fillStyle = 'rgba(255,122,40,' + glow + ')';
+    ctx.fillStyle = 'rgba(255,90,30,' + glow + ')';
     ctx.beginPath(); ctx.arc(ex, -62, w.awake ? 7 : 5.5, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff3cf';
     ctx.beginPath(); ctx.arc(ex, -62, 2.4, 0, 7); ctx.fill();
   }
   // one claw raised even asleep: half-risen, about to slam
   if (!w.awake) {
-    ctx.strokeStyle = '#2c3f6e'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#5c3a86'; ctx.lineWidth = 19; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-52, -20);
     ctx.quadraticCurveTo(-104, -64, -96, -118);
@@ -96,9 +114,9 @@ export function drawWarden(ctx, state, time) {
       ctx.stroke();
     }
   }
-  // long arms with claws when awake
-  if (w.awake) {
-    ctx.strokeStyle = '#1c1130'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+  // long claw arms always visible (lit sleeves, pale claws)
+  if (true) {
+    ctx.strokeStyle = '#4a2c6e'; ctx.lineWidth = 19; ctx.lineCap = 'round';
     for (const s of [-1, 1]) {
       ctx.beginPath();
       ctx.moveTo(s * 52, -20);
@@ -111,7 +129,7 @@ export function drawWarden(ctx, state, time) {
         ctx.lineTo(s * 88 + c * 13, 84);
         ctx.stroke();
       }
-      ctx.strokeStyle = '#1c1130'; ctx.lineWidth = 17;
+      ctx.strokeStyle = '#4a2c6e'; ctx.lineWidth = 19;
     }
   }
   ctx.restore();

@@ -22,19 +22,19 @@ export function ringBell(state, why) {
 // Giant counter plate (352,14,320,96): BELL 7/9 numerals, 9 ember pips
 // grouped 3+3+3, sublabel WARDEN WAKES AT 9/9. Never bare 7/9, never red.
 export function drawBellCounter(ctx, state) {
-  const x = 320, y = 12, w = 384, h = 84;
+  const x = 330, y = 10, w = 364, h = 76;
   ctx.save();
   ctx.fillStyle = 'rgba(8,12,28,0.97)';
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffdf9e';
-  ctx.font = '900 48px system-ui, sans-serif';
+  ctx.font = '900 44px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('BELL ' + state.bell + '/9', x + 16, y + 31);
+  ctx.fillText('BELL ' + state.bell + '/9', x + 16, y + 27);
   ctx.fillStyle = state.bell >= 9 ? '#ffb340' : '#ffdf9e';
-  ctx.font = '900 21px system-ui, sans-serif';
+  ctx.font = '900 19px system-ui, sans-serif';
   const left = 9 - state.bell;
-  ctx.fillText(state.bell >= 9 ? 'WARDEN AWAKE!' : left + (left === 1 ? ' RING' : ' RINGS') + ' TO WAKE THE WARDEN', x + 18, y + 66);
+  ctx.fillText(state.bell >= 9 ? 'WARDEN AWAKE!' : left + (left === 1 ? ' RING' : ' RINGS') + ' TO WAKE THE WARDEN', x + 18, y + 59);
   // 9 ember pips as a 3+3+3 grid at the plate's right edge, lit = rung
   for (let i = 0; i < 9; i++) {
     const px = x + w - 56 + (i % 3) * 24;

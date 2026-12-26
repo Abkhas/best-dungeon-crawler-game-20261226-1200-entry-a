@@ -7,7 +7,7 @@ import { roundRect } from './bell-counter.js';
 import { drawScrapIcon, drawBellIcon } from './door-choice.js';
 
 export function drawHealthPlate(ctx, state) {
-  const x = 788, y = 12, w = 220, h = 66, hero = state.hero;
+  const x = 806, y = 10, w = 206, h = 62, hero = state.hero;
   ctx.save();
   ctx.fillStyle = 'rgba(8,12,28,0.92)';
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
@@ -82,22 +82,22 @@ const ICON_DRAW = {
 // price buys silence. One strip replaces the old gear plate + tile grid,
 // so the room, not panels, fills the frame.
 export function drawHotbar(ctx, state) {
-  const y = 518, h = 58, slotW = 150, gap = 5, chipW = 142;
+  const y = 586, h = 46, slotW = 158, gap = 5, chipW = 138;
   const totalW = chipW + gap + 4 * slotW + 3 * gap;
-  const x = 218; // caption owns the bottom-left floor
+  const x = 124;
   ctx.save();
   // scrap purse chip: count + what silence costs, priced
   ctx.fillStyle = 'rgba(8,12,28,0.92)';
   ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.5;
   roundRect(ctx, x, y, chipW, h, 12); ctx.fill(); ctx.stroke();
-  drawScrapIcon(ctx, x + 22, y + 29, 0.95, '#ffd94d');
+  drawScrapIcon(ctx, x + 20, y + 23, 0.85, '#ffd94d');
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 18px system-ui, sans-serif';
-  ctx.fillText(state.scraps + ' SCRAPS', x + 42, y + 20);
+  ctx.fillText(state.scraps + ' SCRAPS', x + 38, y + 16);
   ctx.fillStyle = '#b8f1e8';
   ctx.font = '800 15px system-ui, sans-serif';
-  ctx.fillText('-1 RING: 12', x + 42, y + 42);
+  ctx.fillText('-1 RING: 12', x + 38, y + 35);
   for (let i = 0; i < 4; i++) {
     const tx = x + chipW + gap + i * (slotW + gap);
     const item = state.inventory[i];
@@ -107,20 +107,20 @@ export function drawHotbar(ctx, state) {
     ctx.lineWidth = active ? 3.5 : 2;
     roundRect(ctx, tx, y, slotW, h, 12); ctx.fill(); ctx.stroke();
     if (item && ICON_DRAW[item.icon]) {
-      ctx.save(); ctx.translate(tx + 27, y + 29); ctx.scale(0.92, 0.92);
+      ctx.save(); ctx.translate(tx + 24, y + 23); ctx.scale(0.8, 0.8);
       ICON_DRAW[item.icon](ctx, 0, 0); ctx.restore();
       ctx.fillStyle = active ? '#ffdf9e' : '#ffffff';
       ctx.font = '900 15px system-ui, sans-serif';
-      ctx.fillText(item.name, tx + 47, y + 20);
+      ctx.fillText(item.name, tx + 44, y + 16);
       ctx.fillStyle = '#b8f1e8';
       ctx.font = '800 13px system-ui, sans-serif';
-      ctx.fillText(active ? '★ ' + (item.tag || '') : (item.tag || item.blurb), tx + 47, y + 42);
+      ctx.fillText(active ? '★ ' + (item.tag || '') : (item.tag || item.blurb), tx + 44, y + 35);
     } else {
       ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(tx + 27, y + 29, 12, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(tx + 24, y + 23, 11, 0, 7); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.4)';
       ctx.font = '800 14px system-ui, sans-serif';
-      ctx.fillText('empty slot', tx + 47, y + 29);
+      ctx.fillText('empty slot', tx + 44, y + 23);
     }
   }
   ctx.restore();

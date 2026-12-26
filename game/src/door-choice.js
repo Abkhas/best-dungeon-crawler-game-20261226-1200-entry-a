@@ -17,29 +17,29 @@ export function priceQuietDoor(floor) {
 
 // Draw one priced tag plate. loud = amber bell icon; quiet = scrap gear icon.
 export function drawDoorTag(ctx, x, y, price, pulse) {
-  const w = 258, h = 62;
+  const w = 236, h = 54;
   ctx.save();
   ctx.fillStyle = 'rgba(8,12,28,0.94)';
   ctx.strokeStyle = price.kind === 'loud' ? '#ffb340' : '#8fd8c8';
   ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 12); ctx.fill(); ctx.stroke();
   // icon medallion
-  ctx.beginPath(); ctx.arc(x + 31, y + 31, 23, 0, 7);
+  ctx.beginPath(); ctx.arc(x + 27, y + 27, 20, 0, 7);
   ctx.fillStyle = price.kind === 'loud' ? '#ffb340' : '#2c6e63'; ctx.fill();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3; ctx.stroke();
-  if (price.kind === 'loud') drawBellIcon(ctx, x + 31, y + 31, 1.15, '#3a2403');
-  else drawScrapIcon(ctx, x + 31, y + 31, 1.1, '#dff7ef');
+  if (price.kind === 'loud') drawBellIcon(ctx, x + 27, y + 27, 1.0, '#3a2403');
+  else drawScrapIcon(ctx, x + 27, y + 27, 0.95, '#dff7ef');
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 23px system-ui, sans-serif';
-  while (ctx.measureText(price.label).width > w - 72) {
+  ctx.font = '900 20px system-ui, sans-serif';
+  while (ctx.measureText(price.label).width > w - 62) {
     const px = parseInt(ctx.font.match(/(\d+)px/)[1], 10) - 1;
     ctx.font = '900 ' + px + 'px system-ui, sans-serif';
   }
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(price.label, x + 62, y + 21);
+  ctx.fillText(price.label, x + 54, y + 19);
   ctx.fillStyle = price.kind === 'loud' ? '#ffdf9e' : '#b8f1e8';
-  ctx.font = '800 17px system-ui, sans-serif';
-  ctx.fillText(price.sub, x + 62, y + 45);
+  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillText(price.sub, x + 54, y + 40);
   if (pulse) {
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
     roundRect(ctx, x - 4, y - 4, w + 8, h + 8, 14); ctx.stroke();

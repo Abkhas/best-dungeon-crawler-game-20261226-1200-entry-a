@@ -67,7 +67,7 @@ export function drawHero(ctx, state, time) {
   const swingP = hero.swingT > 0 ? 1 - hero.swingT / 0.26 : 0;
   ctx.save();
   ctx.translate(hero.x, hero.y + bob);
-  ctx.scale(1.18, 1.18); // polish3: hero fills the frame
+  ctx.scale(1.34, 1.34); // polish4: hero is the biggest actor
   // shadow + bone-cyan ground ring: hero separates from monsters at 384
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath(); ctx.ellipse(0, 52, 40, 12, 0, 0, 7); ctx.fill();

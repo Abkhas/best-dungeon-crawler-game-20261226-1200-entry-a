@@ -19,12 +19,17 @@ export function drawSwing(ctx, state) {
     // filled cone/arc wedge, brightest at the leading edge
     const grad = ctx.createRadialGradient(0, 0, 20, 0, 0, s.reach);
     grad.addColorStop(0, hexA(s.color, 0.10));
-    grad.addColorStop(0.75, hexA(s.color, 0.62 * (1 - p * 0.45)));
+    grad.addColorStop(0.75, hexA(s.color, 0.36 * (1 - p * 0.45)));
     grad.addColorStop(1, hexA(s.color, 0.05));
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.moveTo(0, 0);
     ctx.arc(0, 0, s.reach, s.angle - s.arc / 2, sweep);
     ctx.closePath(); ctx.fill();
+    // bright crescent trail along the sweep edge (frozen mid-action)
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, s.reach * 0.86, Math.max(s.angle - s.arc / 2, sweep - 0.85), sweep); ctx.stroke();
+    ctx.strokeStyle = hexA(s.color, 0.95); ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(0, 0, s.reach * 0.7, Math.max(s.angle - s.arc / 2, sweep - 0.7), sweep); ctx.stroke();
     ctx.strokeStyle = hexA(s.color, 0.95);
     ctx.lineWidth = 7; ctx.lineCap = 'round';
     ctx.beginPath();
@@ -55,11 +60,18 @@ export function drawImpactStars(ctx, state) {
     ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
-      const r = i % 2 ? 11 : 27 * (1 + p * 0.5);
+      const r = i % 2 ? 9 : 21 * (1 + p * 0.5);
       const a = i * Math.PI / 5;
       i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
     }
     ctx.closePath(); ctx.fill(); ctx.stroke();
+    // spark particles bursting off the hit
+    ctx.strokeStyle = 'rgba(255,230,160,0.95)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2 + p * 1.4, r0 = 30 + p * 26, r1 = r0 + 20;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke();
+    }
     ctx.restore();
   }
 }
@@ -69,12 +81,14 @@ export function drawDamageNumbers(ctx, state) {
   for (const f of state.fx) {
     if (f.kind !== 'dmg') continue;
     const p = 1 - f.t / f.dur;
-    ctx.font = '900 ' + (f.crit ? 44 : 34) + 'px system-ui, sans-serif';
+    ctx.font = '900 ' + (f.crit ? 46 : 36) + 'px system-ui, sans-serif';
     ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(5,8,20,0.92)';
     const y = f.y - p * 34;
-    ctx.strokeText(f.text, f.x, y);
+    const label = f.crit ? '-' + f.text + ' CRIT!' : '-' + f.text;
+    ctx.save(); if (f.crit) { ctx.translate(f.x, y); ctx.rotate(-0.06); ctx.translate(-f.x, -y); }
+    ctx.strokeText(label, f.x, y);
     ctx.fillStyle = f.crit ? '#ffd94d' : '#ffffff';
-    ctx.fillText(f.text, f.x, y);
+    ctx.fillText(label, f.x, y); ctx.restore();
   }
   ctx.restore();
 }

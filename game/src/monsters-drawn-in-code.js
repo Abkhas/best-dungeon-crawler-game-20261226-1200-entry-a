@@ -9,12 +9,20 @@ export function drawMonsters(ctx, state, time) {
     if (m.hp <= 0) continue;
     ctx.save();
     ctx.translate(m.x, m.y + Math.sin(time * 5 + m.phase) * 3);
-    ctx.scale(1.22, 1.22); // polish3: monsters read as actors, not blobs
+    ctx.scale(1.42, 1.42); // polish4: large shaded actors
+    if (m.flash > 0.25) ctx.rotate(0.16); // knockback recoil pose
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.92, m.kind.r * 0.95, 11, 0, 0, 7); ctx.fill();
-    const body = m.flash > 0.35 ? '#ffffff' : m.slow > 0 ? '#bfe9ff' : m.kind.color;
+    const body = m.flash > 0.35 ? '#ffffff' : m.kind.color; // frost = shell ring, body keeps its hue
     ({ swarm: drawSwarm, caster: drawCaster, brute: drawBrute,
        lunger: drawLunger, stalker: drawStalker })[m.kind.id](ctx, m, body, time);
+    // top-light shading + pale rim so bodies read shaded, not flat icons
+    ctx.save(); ctx.globalCompositeOperation = 'source-atop';
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(230,242,255,0.55)'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, -4, m.kind.r * 0.92, Math.PI * 1.15, Math.PI * 1.75); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.30)';
+    ctx.beginPath(); ctx.ellipse(-m.kind.r * 0.32, -m.kind.r * 0.55, m.kind.r * 0.34, m.kind.r * 0.2, -0.6, 0, 7); ctx.fill();
     if (m.slow > 0) {                          // frost shell
       ctx.strokeStyle = 'rgba(174,233,255,0.9)'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(0, -6, m.kind.r + 7, 0, 7); ctx.stroke();
@@ -26,14 +34,12 @@ export function drawMonsters(ctx, state, time) {
 }
 
 function drawHpPips(ctx, m) {
-  const pips = 5, filled = Math.max(1, Math.ceil(m.hp / m.maxHp * pips));
-  const w = pips * 15, x = m.x - w / 2, y = m.y + m.kind.r * 1.22 + 14;
+  const w = Math.max(56, m.kind.r * 1.9), x = m.x - w / 2, y = m.y + m.kind.r * 1.42 + 12;
   ctx.save();
-  for (let i = 0; i < pips; i++) {
-    ctx.fillStyle = i < filled ? '#7ee08a' : 'rgba(20,33,61,0.9)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(x + 8 + i * 15, y, 6, 0, 7); ctx.fill(); ctx.stroke();
-  }
+  ctx.fillStyle = 'rgba(8,12,28,0.9)'; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(x, y, w, 10, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = m.hp / m.maxHp <= 0.3 ? '#ff5f4d' : '#7ee08a';
+  ctx.beginPath(); ctx.roundRect(x + 2, y + 2, (w - 4) * Math.max(0.04, m.hp / m.maxHp), 6, 3); ctx.fill();
   ctx.restore();
 }
 
@@ -81,7 +87,7 @@ function drawCaster(ctx, m, body, time) {      // tall hooded cantor + staff
   ctx.strokeStyle = '#8a97b8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(34, 44); ctx.lineTo(46, -52); ctx.stroke();
   const charge = m.telegraph || 0;             // orb grows as cast charges
-  const orbR = 11 + charge * 10 + Math.sin(time * 7) * 2;
+  const orbR = 8 + charge * 7 + Math.sin(time * 7) * 2;
   const grad = ctx.createRadialGradient(48, -62, 2, 48, -62, orbR + 14);
   grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.45, '#b794ff'); grad.addColorStop(1, 'rgba(122,95,208,0)');
   ctx.fillStyle = grad;
@@ -151,9 +157,9 @@ function drawStalker(ctx, m, body, time) {     // hooded umbra, crescent blade
   ctx.quadraticCurveTo(-36, 34, -34, 4);
   ctx.quadraticCurveTo(-34, -44, 0, -52);
   ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#0b1c26';
+  ctx.fillStyle = '#16404f';
   ctx.beginPath(); ctx.ellipse(0, -28, 20, 23, 0, 0, 7); ctx.fill();
-  eyes(ctx, 8, -30, 4.5, '#b8f1e8');
+  eyes(ctx, 9, -30, 6, '#b8f1e8');
   // crescent blade
   ctx.strokeStyle = '#dff7ef'; ctx.lineWidth = 7; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(44, 6, 26, -1.2, 1.5); ctx.stroke();

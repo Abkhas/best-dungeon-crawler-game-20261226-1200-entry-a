@@ -127,30 +127,30 @@ function poseShot(state, shot) {
     state.floor = 2; state.rooms = generateFloor(2, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
     state.bell = 7; state.scraps = 17;
-    state.hero.x = 408; state.hero.y = 392; state.hero.hp = 62; state.hero.swingT = 0.15;
+    state.hero.x = 392; state.hero.y = 408; state.hero.hp = 62; state.hero.swingT = 0.15;
     state.hero.walkPhase = 2.1;
     state.aim = { x: 640, y: 320 };
     state.hero.aimAngle = Math.atan2(320 - 374, 640 - 408);
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [
-      M(0, 590, 300, 0.4, 0.8),      // swarm, hit, intent !
-      M(3, 612, 452, 0.65, 0.9),     // lunger, intent >>
-      M(2, 182, 296, 0.8, 0.4),      // brute west, wide silhouette
-      M(1, 302, 258, 1, 0.85),       // caster charging, star
-      M(4, 338, 472, 0.9, 0.2),      // stalker flanking close
+      M(0, 588, 316, 0.4, 0.8),      // swarm frozen in the cone, recoiling
+      M(3, 618, 448, 0.65, 0.9),     // lunger knocked back, intent >>
+      M(2, 196, 308, 0.8, 0.4),      // brute west, wide silhouette
+      M(1, 300, 262, 1, 0.85),       // caster charging, star
+      M(4, 252, 502, 0.9, 0.2),      // stalker flanking close
     ];
     state.monsters[0].slow = 1.2; state.monsters[0].flash = 0.3;
-    state.monsters[1].slow = 0.8;
+    state.monsters[1].slow = 0.8; state.monsters[1].flash = 0.3;
     // loot IN the room: scrap pile + relic pedestal, priced where it lies
-    state.loot = [loot(500, 510, 'scrap', 5),
-                  loot(788, 486, 'relic', 1, relicById('frost-bell'))];
+    state.loot = [loot(492, 528, 'scrap', 5),
+                  loot(788, 500, 'relic', 1, relicById('frost-bell'))];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 590, y: 278, t: 0.22, dur: 0.3 },
-      { kind: 'star', x: 596, y: 430, t: 0.18, dur: 0.3 },
-      { kind: 'dmg', x: 652, y: 246, text: '18', crit: false, t: 0.7, dur: 0.85 },
-      { kind: 'dmg', x: 640, y: 404, text: '28', crit: true, t: 0.62, dur: 0.85 },
+      { kind: 'star', x: 588, y: 300, t: 0.22, dur: 0.3 },
+      { kind: 'star', x: 618, y: 430, t: 0.18, dur: 0.3 },
+      { kind: 'dmg', x: 640, y: 252, text: '18', crit: false, t: 0.78, dur: 0.85 },
+      { kind: 'dmg', x: 646, y: 424, text: '28', crit: true, t: 0.78, dur: 0.85 },
     ];
   } else if (shot === 'door') {
     // SMALL 1 proof: floor 1 quiet room, first relic choice, BELL 2/9.
@@ -359,9 +359,9 @@ function draw() {
   drawLootLabels(ctx, state, time);
   // priced door tags above the darkness: the decision always pops
   // tags sit over their doors: the priced choice where it acts
-  drawDoorTag(ctx, 726, 214, priceLoudDoor(state.nextRelic),
+  drawDoorTag(ctx, 748, 196, priceLoudDoor(state.nextRelic),
     Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170);
-  drawDoorTag(ctx, 14, 366, priceQuietDoor(state.floor),
+  drawDoorTag(ctx, 16, 372, priceQuietDoor(state.floor),
     Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170);
   // HUD plates above darkness, same anchors every shot
   drawMinimap(ctx, state, time);
@@ -369,9 +369,7 @@ function draw() {
   drawHealthPlate(ctx, state);
   drawWardenHp(ctx, state);
   drawLedger(ctx, state);
-  drawCaption(ctx);
-  drawHotbar(ctx, state);
-  drawScaleStrip(ctx);
+  drawHotbar(ctx, state); // polish4: caption+scale strip cut, scene owns frame
   drawAimReticle(ctx, state);
   if (state.wakeBanner > 0) {
     ctx.save();
