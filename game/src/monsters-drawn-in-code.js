@@ -1,0 +1,170 @@
+// monsters-drawn-in-code.js — all sprites/tiles/font drawn in code, no
+// external assets. 5 kinds, cool hues + pale rims (warm is hero-only),
+// distinct silhouette + scale, HP pips, hit flash, frozen tint when slowed.
+import { drawIntentIcon } from './intent-icons.js';
+
+export function drawMonsters(ctx, state, time) {
+  const sorted = [...state.monsters].sort((a, b) => a.y - b.y);
+  for (const m of sorted) {
+    if (m.hp <= 0) continue;
+    ctx.save();
+    ctx.translate(m.x, m.y + Math.sin(time * 5 + m.phase) * 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.92, m.kind.r * 0.95, 11, 0, 0, 7); ctx.fill();
+    const body = m.flash > 0.35 ? '#ffffff' : m.slow > 0 ? '#bfe9ff' : m.kind.color;
+    ({ swarm: drawSwarm, caster: drawCaster, brute: drawBrute,
+       lunger: drawLunger, stalker: drawStalker })[m.kind.id](ctx, m, body, time);
+    if (m.slow > 0) {                          // frost shell
+      ctx.strokeStyle = 'rgba(174,233,255,0.9)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, -6, m.kind.r + 7, 0, 7); ctx.stroke();
+    }
+    ctx.restore();
+    drawHpPips(ctx, m);
+    drawIntentIcon(ctx, m, time);
+  }
+}
+
+function drawHpPips(ctx, m) {
+  const pips = 5, filled = Math.max(1, Math.ceil(m.hp / m.maxHp * pips));
+  const w = pips * 15, x = m.x - w / 2, y = m.y + m.kind.r + 12;
+  ctx.save();
+  for (let i = 0; i < pips; i++) {
+    ctx.fillStyle = i < filled ? '#7ee08a' : 'rgba(20,33,61,0.9)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x + 8 + i * 15, y, 6, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function eyes(ctx, dx, dy, r, color) {
+  ctx.fillStyle = color || '#ffffff';
+  ctx.beginPath(); ctx.arc(-dx, dy, r, 0, 7); ctx.arc(dx, dy, r, 0, 7); ctx.fill();
+  ctx.fillStyle = '#0a0f22';
+  ctx.beginPath(); ctx.arc(-dx, dy, r * 0.45, 0, 7); ctx.arc(dx, dy, r * 0.45, 0, 7); ctx.fill();
+}
+
+function drawSwarm(ctx, m, body, time) {       // small round pup, big teeth
+  ctx.fillStyle = body; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, 0, 27, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#dff7ef';                   // ears
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 14, -20); ctx.lineTo(s * 30, -40); ctx.lineTo(s * 32, -14);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  eyes(ctx, 10, -8, 6.5);
+  ctx.fillStyle = '#ffffff';                   // teeth
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 11 - 5, 8); ctx.lineTo(i * 11 + 5, 8); ctx.lineTo(i * 11, 20);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 4, 16, 0.25, Math.PI - 0.25); ctx.stroke();
+  feet(ctx, 16, 26, time, m.phase);
+}
+
+function drawCaster(ctx, m, body, time) {      // tall hooded cantor + staff
+  ctx.fillStyle = body; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, -58);
+  ctx.quadraticCurveTo(30, -50, 32, 6);
+  ctx.quadraticCurveTo(34, 36, 24, 50);
+  ctx.lineTo(8, 40); ctx.lineTo(-6, 52); ctx.lineTo(-22, 50);
+  ctx.quadraticCurveTo(-34, 30, -32, 2);
+  ctx.quadraticCurveTo(-30, -50, 0, -58);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#17102e';                   // hood void
+  ctx.beginPath(); ctx.ellipse(0, -34, 19, 22, 0, 0, 7); ctx.fill();
+  eyes(ctx, 8, -36, 4.5, '#d9c8ff');
+  ctx.strokeStyle = '#8a97b8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(34, 44); ctx.lineTo(46, -52); ctx.stroke();
+  const charge = m.telegraph || 0;             // orb grows as cast charges
+  const orbR = 11 + charge * 10 + Math.sin(time * 7) * 2;
+  const grad = ctx.createRadialGradient(48, -62, 2, 48, -62, orbR + 14);
+  grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.45, '#b794ff'); grad.addColorStop(1, 'rgba(122,95,208,0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(48, -62, orbR + 14, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e6dcff'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(48, -62, orbR, 0, 7); ctx.fill(); ctx.stroke();
+}
+
+function drawBrute(ctx, m, body, time) {       // wide sump brute, huge fists
+  ctx.fillStyle = body; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(0, 2, 54, 50, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(223,247,239,0.35)';    // belly plate
+  ctx.beginPath(); ctx.ellipse(0, 18, 32, 28, 0, 0, 7); ctx.fill();
+  for (const s of [-1, 1]) {                   // fists
+    ctx.fillStyle = body; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(s * 56, 30 + Math.sin(time * 4 + m.phase) * 4, 20, 0, 7);
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(10,15,34,0.6)'; ctx.lineWidth = 3;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(s * 56 + i * 9, 18); ctx.lineTo(s * 56 + i * 9, 34); ctx.stroke();
+    }
+  }
+  eyes(ctx, 15, -24, 7);
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-24, -38); ctx.lineTo(-6, -30); ctx.stroke();  // angry brows
+  ctx.beginPath(); ctx.moveTo(24, -38); ctx.lineTo(6, -30); ctx.stroke();
+  ctx.fillStyle = '#ffffff';                   // underbite tusks
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 16 - 5, 2); ctx.lineTo(s * 16 + 5, 2); ctx.lineTo(s * 16, -14);
+    ctx.closePath(); ctx.fill();
+  }
+  feet(ctx, 28, 50, time, m.phase);
+}
+
+function drawLunger(ctx, m, body, time) {      // spiky thorn skitter
+  ctx.fillStyle = body; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
+  for (let i = 0; i < 9; i++) {                // thorn ring
+    const a = i / 9 * Math.PI * 2 + Math.sin(time * 3 + m.phase) * 0.08;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 22, Math.sin(a) * 22 - 4);
+    ctx.lineTo(Math.cos(a) * 44, Math.sin(a) * 44 - 4);
+    ctx.lineTo(Math.cos(a + 0.5) * 22, Math.sin(a + 0.5) * 22 - 4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(0, -4, 27, 0, 7); ctx.fill(); ctx.stroke();
+  eyes(ctx, 10, -12, 6);
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(0, 2, 13, 0.3, Math.PI - 0.3); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 9 - 4, 7); ctx.lineTo(i * 9 + 4, 7); ctx.lineTo(i * 9, 16);
+    ctx.closePath(); ctx.fill();
+  }
+  feet(ctx, 18, 28, time, m.phase);
+}
+
+function drawStalker(ctx, m, body, time) {     // hooded umbra, crescent blade
+  ctx.fillStyle = body; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, -52);
+  ctx.quadraticCurveTo(34, -44, 34, 8);
+  ctx.quadraticCurveTo(34, 38, 22, 50);
+  ctx.lineTo(6, 40); ctx.lineTo(-8, 52); ctx.lineTo(-24, 50);
+  ctx.quadraticCurveTo(-36, 34, -34, 4);
+  ctx.quadraticCurveTo(-34, -44, 0, -52);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#0b1c26';
+  ctx.beginPath(); ctx.ellipse(0, -28, 20, 23, 0, 0, 7); ctx.fill();
+  eyes(ctx, 8, -30, 4.5, '#b8f1e8');
+  // crescent blade
+  ctx.strokeStyle = '#dff7ef'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(44, 6, 26, -1.2, 1.5); ctx.stroke();
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(44, 6, 30, -1.2, 1.5); ctx.stroke();
+}
+
+function feet(ctx, dx, y, time, phase) {
+  ctx.fillStyle = '#0a0f22';
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(s * dx, y + Math.max(0, Math.sin(time * 9 + phase + (s > 0 ? 3.14 : 0))) * -4, 11, 6, 0, 0, 7);
+    ctx.fill();
+  }
+}

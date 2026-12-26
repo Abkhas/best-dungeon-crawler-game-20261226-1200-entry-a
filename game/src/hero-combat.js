@@ -1,0 +1,155 @@
+// hero-combat.js — snappy movement that reads clearly: WASD/arrows at
+// 235 px/s, mouse aim, click/space swing toward the cursor, Shift dash
+// with i-frames. The hero is the only warm figure in an ink-blue room:
+// amber cloak, near-white core, black outline, lantern in the off hand.
+import { HERO_SPEED_PX_S } from './bell-counter.js';
+import { currentSwing, frostCone, emberArc, scrapMagnet } from './gear-changes-fight.js';
+
+export function updateHero(state, input, dt) {
+  const hero = state.hero;
+  hero.iframes = Math.max(0, hero.iframes - dt);
+  hero.flash = Math.max(0, hero.flash - dt * 5);
+  hero.cooldown = Math.max(0, hero.cooldown - dt);
+  let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  let my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+  const n = Math.hypot(mx, my) || 1;
+  const speed = HERO_SPEED_PX_S + state.inventory.reduce((s, r) => s + (r.speed || 0), 0);
+  const dashing = input.dash && hero.dashCd <= 0 && (mx || my);
+  if (dashing) { hero.dashT = 0.15; hero.dashCd = 0.85; hero.iframes = Math.max(hero.iframes, 0.22); }
+  hero.dashCd = Math.max(0, (hero.dashCd || 0) - dt);
+  hero.dashT = Math.max(0, (hero.dashT || 0) - dt);
+  const mult = hero.dashT > 0 ? 3.1 : 1;
+  if (mx || my) {
+    hero.x += mx / n * speed * mult * dt;
+    hero.y += my / n * speed * mult * dt;
+    hero.walkPhase += dt * 11;
+    hero.facing = mx < 0 ? -1 : mx > 0 ? 1 : hero.facing;
+  }
+  hero.x = Math.max(80, Math.min(955, hero.x));
+  hero.y = Math.max(185, Math.min(595, hero.y));
+  hero.aimAngle = Math.atan2(state.aim.y - (hero.y - 18), state.aim.x - hero.x);
+}
+
+export function swingAttack(state) {
+  const hero = state.hero;
+  if (hero.cooldown > 0 || state.over) return [];
+  const swing = currentSwing(state);
+  hero.cooldown = 0.41;                       // 70+130+210ms, pace never drags
+  hero.swingT = 0.26;
+  state.swingFx = { shape: swing.shape, angle: hero.aimAngle, arc: swing.arc,
+                    reach: swing.reach, color: swing.color, t: 0.26, dur: 0.26 };
+  let hits;
+  if (swing.shape === 'cone') hits = frostCone(state, hero.aimAngle);
+  else if (swing.shape === 'magnet') hits = scrapMagnet(state);
+  else if (swing.name === 'EMBER HAMMER') hits = emberArc(state, hero.aimAngle);
+  else hits = emberArcSoft(state, hero.aimAngle);
+  for (const h of hits) {
+    state.fx.push({ kind: 'star', x: h.monster.x, y: h.monster.y - 10, t: 0.3, dur: 0.3 });
+    state.fx.push({ kind: 'dmg', x: h.x, y: h.y, text: String(h.dmg), crit: h.crit, t: 0.85, dur: 0.85 });
+    if (h.monster.hp <= 0) state.kills.push(h.monster);
+  }
+  if (hits.length) state.shake = Math.max(state.shake, 3);
+  return hits;
+}
+
+function emberArcSoft(state, angle) {
+  // base lantern blade: same arc test, gentler knockback (in gear file terms)
+  const before = state.monsters.map(m => m.hp);
+  const hits = emberArc(state, angle);
+  state.monsters.forEach((m, i) => { if (before[i] !== m.hp) { m.vx *= 0.45; m.vy *= 0.45; } });
+  return hits;
+}
+
+// Hero >=96px tall, mid-swing pose driven by swingT, lantern pool anchor.
+export function drawHero(ctx, state, time) {
+  const hero = state.hero;
+  const bob = Math.sin(hero.walkPhase) * 3;
+  const swingP = hero.swingT > 0 ? 1 - hero.swingT / 0.26 : 0;
+  ctx.save();
+  ctx.translate(hero.x, hero.y + bob);
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.beginPath(); ctx.ellipse(0, 52, 40, 12, 0, 0, 7); ctx.fill();
+  if (hero.iframes > 0 && Math.floor(time * 18) % 2 === 0) ctx.globalAlpha = 0.55;
+  // cloak (warm amber, the only warm figure)
+  const cloak = ctx.createLinearGradient(0, -58, 0, 54);
+  cloak.addColorStop(0, hero.flash > 0.4 ? '#ffffff' : '#ffb340');
+  cloak.addColorStop(0.55, '#f07f2e');
+  cloak.addColorStop(1, '#b44a1e');
+  ctx.fillStyle = cloak;
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, -60);
+  ctx.quadraticCurveTo(38, -52, 40, -6);
+  ctx.quadraticCurveTo(42, 34, 30, 54);
+  ctx.lineTo(14, 42); ctx.lineTo(0, 56); ctx.lineTo(-14, 42); ctx.lineTo(-30, 54);
+  ctx.quadraticCurveTo(-42, 34, -40, -6);
+  ctx.quadraticCurveTo(-38, -52, 0, -60);
+  ctx.fill(); ctx.stroke();
+  // near-white core tunic
+  ctx.fillStyle = '#fff6dd';
+  ctx.beginPath();
+  ctx.moveTo(0, -34); ctx.lineTo(17, 8); ctx.lineTo(10, 42); ctx.lineTo(-10, 42); ctx.lineTo(-17, 8);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(10,15,34,0.55)'; ctx.lineWidth = 3; ctx.stroke();
+  // belt + bell buckle
+  ctx.fillStyle = '#3a2403'; ctx.fillRect(-18, 16, 36, 9);
+  ctx.fillStyle = '#ffd94d';
+  ctx.beginPath(); ctx.arc(0, 20, 7, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 2.5; ctx.stroke();
+  // hood + face
+  ctx.fillStyle = '#ffcf7a';
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, -46, 25, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffe3b3';
+  ctx.beginPath(); ctx.arc(0, -42, 16, 0, 7); ctx.fill();
+  ctx.fillStyle = '#14213d';
+  ctx.beginPath(); ctx.arc(-6, -44, 2.8, 0, 7); ctx.arc(6, -44, 2.8, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#14213d'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, -36, 6, 0.25, Math.PI - 0.25); ctx.stroke();
+  // scarf tail
+  ctx.fillStyle = '#e34f6a';
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-14, -28);
+  ctx.quadraticCurveTo(-44, -18 + Math.sin(time * 5) * 5, -52, 4);
+  ctx.quadraticCurveTo(-30, 2, -16, -12);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // lantern arm (left)
+  ctx.strokeStyle = '#b44a1e'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-30, -14); ctx.quadraticCurveTo(-52, 2, -54, 22); ctx.stroke();
+  // lantern: bright core + cage
+  ctx.fillStyle = '#fff3cf';
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
+  roundBox(ctx, -68, 20, 28, 34, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffb340';
+  ctx.beginPath(); ctx.arc(-54, 37, 8 + Math.sin(time * 9) * 1.2, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-68, 30); ctx.lineTo(-40, 30); ctx.moveTo(-68, 44); ctx.lineTo(-40, 44); ctx.stroke();
+  // sword arm (right), rotated by aim + swing sweep
+  const armA = hero.aimAngle + (hero.swingT > 0 ? -0.9 + swingP * 1.8 : 0.35);
+  ctx.save();
+  ctx.translate(30, -16); ctx.rotate(armA);
+  ctx.strokeStyle = '#f07f2e'; ctx.lineWidth = 13;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(30, 0); ctx.stroke();
+  // blade tinted by current gear
+  const swing = currentSwing(state);
+  ctx.fillStyle = swing.color;
+  ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(30, -6); ctx.lineTo(96, -2); ctx.lineTo(108, 2); ctx.lineTo(96, 7); ctx.lineTo(30, 7);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#3a2403'; ctx.fillRect(24, -10, 8, 21);
+  ctx.restore();
+  ctx.restore();
+}
+
+function roundBox(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}

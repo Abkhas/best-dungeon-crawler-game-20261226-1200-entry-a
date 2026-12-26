@@ -1,0 +1,56 @@
+# BELLDEEP
+
+[![make.fun](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200.svg)](https://make.fun/c/best-dungeon-crawler-game-20261226-1200)
+[![rank](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Abkhas/best-dungeon-crawler-game-20261226-1200-entry-a/rank.svg)](https://make.fun/c/best-dungeon-crawler-game-20261226-1200)
+[![reward](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Abkhas/best-dungeon-crawler-game-20261226-1200-entry-a/reward.svg)](https://make.fun/c/best-dungeon-crawler-game-20261226-1200)
+
+**BELLDEEP — every loud relic door rings the dungeon bell toward 9/9 and
+the Warden, quiet doors pay scraps instead: 3 floors, 36 rooms, 18 relics,
+5 monster kinds, gear that rewrites your swing.**
+
+A complete original top-down dungeon crawler. Explore each room, then
+choose: the **loud door** (+1 RING, a relic beyond it) or the **quiet
+door** (+scraps, no ring). The giant **BELL x/9** counter and the pips
+engraved on the hanging bell prop always agree. At **9/9 the Warden
+wakes**, cracks the bell, and hunts you — the cyan stair becomes escape
+pressure. Descend 3 floors and escape past it to win; fall to it or to
+HP 0 and the bell tolls.
+
+Gear changes the fight, visibly: **Frost Bell** turns your swing into a
+freezing cone, **Ember Hammer** into a wide burning arc with knockback,
+**Scrap Magnet** into a pull field that chips monsters and drags loot
+in. 18 relics total, 5 monster kinds (Gloam Pup swarm, Veil Cantor
+caster, Sump Brute, Thorn Skitter lunger, Hooded Umbra stalker) with
+intent icons telegraphing every behaviour, floors that grow darker,
+denser and tougher as they go.
+
+## Play
+
+Open `game/index.html` in desktop Chrome (static files, no network, no
+build step), or serve the repo with `node serve.ts` and open
+http://localhost:8080.
+
+- **WASD / arrows** move (235 px/s), **mouse** aim, **click / space** attack
+- **Shift** dash (i-frames), **E** open priced door / take stair
+- **F** heal for 10 scraps (quiet-door scraps matter), **P** pause, **M** mute, **R** restart
+- `?seed=N` reproduces a run; `?shot=cover|door|frost|warden&seed=7` poses screenshot states
+
+## Structure — one file, one job
+
+`game/src/` holds single-job modules named for what they do:
+`bell-counter` (ringBell, the giant BELL x/9 plate), `door-choice`
+(priceLoudDoor / priceQuietDoor, icon-first tags), `warden-wakes`,
+`floor-rooms` (generateFloor, descendStair; 3x12=36 rooms),
+`hero-combat` (swingAttack, aimAtCursor), `monster-ai` (5 behaviours),
+`gear-changes-fight` (frostCone, emberArc, scrapMagnet),
+`relic-table` (18 relics), `minimap-explored`, `hud-health-inventory`,
+`loot-drops`, `hit-feedback`, `intent-icons`, `render-room`,
+`monsters-drawn-in-code`, `sound-synth`, `save-run`, `main`.
+
+All sprites, tiles and sounds are drawn/synthesised in code — no
+external assets. Palette: ink-blue `#14213d` room, amber `#ffb340`
+lantern/pips/frames only, bone-cyan `#b8f1e8` highlights, warm hero,
+cool monsters. Pace: hero 235 px/s, swing 70ms windup / 130ms active /
+210ms recovery, dash 150ms with 220ms i-frames, hit-stun 180ms.
+
+MIT licensed. Original names, art and sounds throughout.
