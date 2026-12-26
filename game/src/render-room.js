@@ -47,12 +47,58 @@ export function drawRoom(ctx, state, time) {
   ctx.fillStyle = 'rgba(255,223,158,0.5)';
   for (let x = 452; x < 930; x += 44) { ctx.beginPath(); ctx.arc(x, 389, 5, 0, 7); ctx.fill(); }
 
+  // depth falloff: far floor sinks dark, near floor catches warm light
+  const depth = ctx.createLinearGradient(0, 120, 0, 640);
+  depth.addColorStop(0, 'rgba(3,5,14,0.5)');
+  depth.addColorStop(0.45, 'rgba(3,5,14,0)');
+  depth.addColorStop(1, 'rgba(255,150,60,0.10)');
+  ctx.fillStyle = depth; ctx.fillRect(0, 120, 1024, 520);
+  // bell light: cone + pooling glow under the hanging bell
+  const cone = ctx.createLinearGradient(0, 190, 0, 470);
+  cone.addColorStop(0, 'rgba(255,190,90,0.20)');
+  cone.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = cone;
+  ctx.beginPath();
+  ctx.moveTo(548, 196); ctx.lineTo(644, 196); ctx.lineTo(740, 470); ctx.lineTo(452, 470);
+  ctx.closePath(); ctx.fill();
+  const pool = ctx.createRadialGradient(596, 430, 10, 596, 430, 230);
+  pool.addColorStop(0, 'rgba(255,190,90,0.26)');
+  pool.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = pool;
+  ctx.beginPath(); ctx.ellipse(596, 430, 230, 90, 0, 0, 7); ctx.fill();
+
   drawWalls(ctx, state, time);
   drawArch(ctx, state);
   drawBellProp(ctx, state, time);
   drawDoors(ctx, state, time);
   if (room.hasStair || state.shotMode === 'warden') drawStair(ctx, state, time);
   drawTorches(ctx, time);
+  drawForeground(ctx);
+}
+
+// Foreground layer: near-black pillars + arch shadow at the frame edges,
+// so the room reads as a space you look INTO, not a flat board.
+function drawForeground(ctx) {
+  ctx.save();
+  for (const px of [0, 972]) {
+    const g = ctx.createLinearGradient(px, 0, px + 52, 0);
+    g.addColorStop(0, 'rgba(2,4,12,0.92)');
+    g.addColorStop(1, 'rgba(2,4,12,0.55)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px, 360, 52, 280);
+    ctx.fillRect(px - 4, 348, 60, 26);          // capital
+    ctx.strokeStyle = 'rgba(255,179,64,0.4)'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(px === 0 ? 52 : 972, 374); ctx.lineTo(px === 0 ? 52 : 972, 640);
+    ctx.stroke();
+  }
+  // top arch shadow
+  const arch = ctx.createRadialGradient(512, -260, 300, 512, -260, 780);
+  arch.addColorStop(0, 'rgba(2,4,12,0)');
+  arch.addColorStop(0.82, 'rgba(2,4,12,0)');
+  arch.addColorStop(1, 'rgba(2,4,12,0.55)');
+  ctx.fillStyle = arch; ctx.fillRect(0, 0, 1024, 640);
+  ctx.restore();
 }
 
 function drawWalls(ctx, state, time) {
@@ -84,6 +130,22 @@ function drawWalls(ctx, state, time) {
 function drawArch(ctx, state) {
   const { x, y, w, h } = ARCH;
   ctx.save();
+  // shaft glow spilling from the deep arch + receding arch outlines
+  const shaft = ctx.createRadialGradient(x + w / 2, y + 90, 8, x + w / 2, y + 90, 210);
+  shaft.addColorStop(0, 'rgba(227,79,208,0.30)');
+  shaft.addColorStop(0.55, 'rgba(122,44,140,0.16)');
+  shaft.addColorStop(1, 'rgba(122,44,140,0)');
+  ctx.fillStyle = shaft;
+  ctx.beginPath(); ctx.ellipse(x + w / 2, y + 110, 190, 170, 0, 0, 7); ctx.fill();
+  for (let i = 3; i >= 1; i--) {
+    const inset = i * 15;
+    ctx.strokeStyle = 'rgba(65,89,140,' + (0.25 + i * 0.14) + ')';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(x - inset, y + h); ctx.lineTo(x - inset, y + 70);
+    ctx.quadraticCurveTo(x + w / 2, y - 46 - inset * 1.4, x + w + inset, y + 70);
+    ctx.lineTo(x + w + inset, y + h); ctx.stroke();
+  }
   // dark opening
   ctx.fillStyle = '#05080f';
   ctx.beginPath();
@@ -101,6 +163,22 @@ function drawArch(ctx, state) {
   ctx.moveTo(x + 10, y + h); ctx.lineTo(x + 10, y + 72);
   ctx.quadraticCurveTo(x + w / 2, y - 30, x + w - 10, y + 72);
   ctx.lineTo(x + w - 10, y + h); ctx.stroke();
+  // the Warden looms in the deep even asleep: huge shoulders, amber eyes
+  if (!state.warden) {
+    ctx.fillStyle = '#0d0a1e';
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, y + h + 26, 74, 92, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(x + w / 2, y + 92, 40, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(227,79,208,0.5)'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(x + w / 2, y + 92, 40, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    const eyeGlow = 0.65 + state.bell * 0.04;
+    ctx.fillStyle = 'rgba(255,179,64,' + eyeGlow + ')';
+    ctx.beginPath();
+    ctx.arc(x + w / 2 - 15, y + 88, 5.6, 0, 7);
+    ctx.arc(x + w / 2 + 15, y + 88, 5.6, 0, 7);
+    ctx.fill();
+  }
   // bars until waking
   if (!state.warden) {
     ctx.strokeStyle = 'rgba(120,140,180,0.75)'; ctx.lineWidth = 6;
@@ -183,7 +261,6 @@ function drawDoors(ctx, state, time) {
     ctx.beginPath(); ctx.arc(d.x - 6, d.y + 60, r, Math.PI * 0.65, Math.PI * 1.35); ctx.stroke();
   }
   ctx.restore();
-  drawDoorTag(ctx, 716, 402, priceLoudDoor(state.nextRelic), nearHero(state, d));
 
   // QUIET south-west door: teal, scraps visible in a nook
   const q = QUIET_DOOR;
@@ -198,7 +275,6 @@ function drawDoors(ctx, state, time) {
     ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3; ctx.stroke();
   }
   ctx.restore();
-  drawDoorTag(ctx, 148, 524, priceQuietDoor(state.floor), nearHero(state, q));
 }
 
 function nearHero(state, door) {
@@ -262,5 +338,28 @@ export function drawDarkness(ctx, state, time) {
   // pool rim so the light edge reads at thumbnail size
   ctx.strokeStyle = 'rgba(255,179,64,0.17)'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.arc(state.hero.x, state.hero.y - 10, lightR - 4, 0, 7); ctx.stroke();
+  // bell glow + arch shaft glow + torch pools burn through the dark
+  const bellGlow = ctx.createRadialGradient(596, 205, 6, 596, 205, 190);
+  bellGlow.addColorStop(0, 'rgba(255,205,110,0.34)');
+  bellGlow.addColorStop(1, 'rgba(255,205,110,0)');
+  ctx.fillStyle = bellGlow;
+  ctx.beginPath(); ctx.arc(596, 205, 190, 0, 7); ctx.fill();
+  const archGlow = ctx.createRadialGradient(772, 225, 6, 772, 225, 165);
+  archGlow.addColorStop(0, 'rgba(227,79,208,0.20)');
+  archGlow.addColorStop(1, 'rgba(227,79,208,0)');
+  ctx.fillStyle = archGlow;
+  ctx.beginPath(); ctx.arc(772, 225, 165, 0, 7); ctx.fill();
+  for (const [tx, ty] of [[236, 156], [884, 156], [120, 318]]) {
+    const tg = ctx.createRadialGradient(tx, ty, 4, tx, ty, 105);
+    tg.addColorStop(0, 'rgba(255,170,80,0.30)');
+    tg.addColorStop(1, 'rgba(255,170,80,0)');
+    ctx.fillStyle = tg;
+    ctx.beginPath(); ctx.arc(tx, ty, 105, 0, 7); ctx.fill();
+  }
+  // vignette: corners sink, centre holds
+  const vig = ctx.createRadialGradient(512, 320, 300, 512, 320, 720);
+  vig.addColorStop(0, 'rgba(2,4,12,0)');
+  vig.addColorStop(1, 'rgba(2,4,12,0.52)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, 1024, 640);
   ctx.restore();
 }

@@ -105,6 +105,15 @@ export function drawHero(ctx, state, time) {
   ctx.fillStyle = '#ffd94d';
   ctx.beginPath(); ctx.arc(0, 20, 7, 0, 7); ctx.fill();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 2.5; ctx.stroke();
+  // worn gear shows on the body: IRON HEART emblem on the chest
+  if (state.inventory.some(r => r.id === 'iron-heart')) {
+    ctx.fillStyle = '#ff5f7a'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 6);
+    ctx.bezierCurveTo(-13, -6, -7, -18, 0, -10);
+    ctx.bezierCurveTo(7, -18, 13, -6, 0, 6);
+    ctx.fill(); ctx.stroke();
+  }
   // hood + face
   ctx.fillStyle = '#f07f2e';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
@@ -136,7 +145,8 @@ export function drawHero(ctx, state, time) {
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
   roundBox(ctx, -72, 16, 34, 42, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffb340';
-  ctx.beginPath(); ctx.arc(-55, 37, 10 + Math.sin(time * 9) * 1.2, 0, 7); ctx.fill();
+  const oilBoost = state.inventory.some(r => r.id === 'lantern-oil') ? 5 : 0;
+  ctx.beginPath(); ctx.arc(-55, 37, 10 + oilBoost + Math.sin(time * 9) * 1.2, 0, 7); ctx.fill();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(-72, 29); ctx.lineTo(-38, 29); ctx.moveTo(-72, 45); ctx.lineTo(-38, 45); ctx.stroke();
   ctx.beginPath(); ctx.arc(-55, 14, 9, Math.PI, 0); ctx.stroke();
@@ -154,6 +164,23 @@ export function drawHero(ctx, state, time) {
   ctx.moveTo(30, -6); ctx.lineTo(96, -2); ctx.lineTo(108, 2); ctx.lineTo(96, 7); ctx.lineTo(30, 7);
   ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#3a2403'; ctx.fillRect(24, -10, 8, 21);
+  // held gear charm at the guard: frost bell / ember head / magnet ring
+  const held = state.inventory.find(r => r.swing);
+  if (held && held.id === 'frost-bell') {
+    ctx.fillStyle = '#aee9ff'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(28, 12); ctx.quadraticCurveTo(38, 14, 39, 24);
+    ctx.lineTo(42, 30); ctx.lineTo(22, 30); ctx.lineTo(25, 24);
+    ctx.quadraticCurveTo(26, 14, 28, 12);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(32, 34, 3.5, 0, 7); ctx.fill();
+  } else if (held && held.id === 'ember-hammer') {
+    ctx.fillStyle = '#ff9a3c'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
+    ctx.fillRect(88, -16, 26, 30); ctx.strokeRect(88, -16, 26, 30);
+  } else if (held && held.id === 'scrap-magnet') {
+    ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(96, 0, 13, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+  }
   ctx.restore();
   ctx.restore();
 }

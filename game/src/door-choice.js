@@ -4,34 +4,38 @@
 // icon+number survives at 384 wide even when the words die.
 import { roundRect } from './bell-counter.js';
 
+// Second priced system, interlocked with the bell: quiet-door scraps buy
+// SILENCE — 12 scraps muffle the bell by 1 ring (key G), 10 heal (key F).
+// Both door tags print their price AND what the price buys, on the choice.
+export const SILENCE_COST_SCRAPS = 12;
 export function priceLoudDoor(relic) {
-  return { kind: 'loud', rings: 1, relic, label: '+1 RING', sub: relic.name };
+  return { kind: 'loud', rings: 1, relic, label: '+1 RING', sub: 'relic: ' + relic.name };
 }
 export function priceQuietDoor(floor) {
-  return { kind: 'quiet', rings: 0, scraps: 3 + floor, label: '+' + (3 + floor) + ' SCRAPS', sub: 'quiet, no ring' };
+  return { kind: 'quiet', rings: 0, scraps: 3 + floor, label: '+' + (3 + floor) + ' SCRAPS', sub: SILENCE_COST_SCRAPS + ' buys -1 RING' };
 }
 
 // Draw one priced tag plate. loud = amber bell icon; quiet = scrap gear icon.
 export function drawDoorTag(ctx, x, y, price, pulse) {
-  const w = 196, h = 62;
+  const w = 224, h = 68;
   ctx.save();
   ctx.fillStyle = 'rgba(8,12,28,0.94)';
   ctx.strokeStyle = price.kind === 'loud' ? '#ffb340' : '#8fd8c8';
   ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 12); ctx.fill(); ctx.stroke();
   // icon medallion
-  ctx.beginPath(); ctx.arc(x + 32, y + 31, 24, 0, 7);
+  ctx.beginPath(); ctx.arc(x + 34, y + 34, 25, 0, 7);
   ctx.fillStyle = price.kind === 'loud' ? '#ffb340' : '#2c6e63'; ctx.fill();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3; ctx.stroke();
-  if (price.kind === 'loud') drawBellIcon(ctx, x + 32, y + 31, 1.15, '#3a2403');
-  else drawScrapIcon(ctx, x + 32, y + 31, 1.1, '#dff7ef');
+  if (price.kind === 'loud') drawBellIcon(ctx, x + 34, y + 34, 1.2, '#3a2403');
+  else drawScrapIcon(ctx, x + 34, y + 34, 1.15, '#dff7ef');
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 27px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(price.label, x + 64, y + 22);
+  ctx.fillText(price.label, x + 68, y + 23);
   ctx.fillStyle = price.kind === 'loud' ? '#ffdf9e' : '#b8f1e8';
   ctx.font = '800 19px system-ui, sans-serif';
-  ctx.fillText(price.sub, x + 64, y + 46);
+  ctx.fillText(price.sub, x + 68, y + 49);
   if (pulse) {
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
     roundRect(ctx, x - 4, y - 4, w + 8, h + 8, 14); ctx.stroke();

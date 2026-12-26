@@ -3,7 +3,7 @@
 // BELL 9/9 and the Warden, or quiet scraps), fight 5 monster kinds with
 // gear that rewrites your swing, loot, descend, escape or fall.
 // WASD/arrows move, mouse aim, click/space attack, Shift dash, E door,
-// F heal for 10 scraps, P pause, M mute, R restart.
+// F heal for 10 scraps, G silence (-1 ring for 12 scraps), P pause, M mute, R restart.
 import { drawBellCounter, ringBell, wardenThreshold, roundRect } from './bell-counter.js';
 import { generateFloor, descendStair, seededRandom, TOTAL_ROOMS } from './floor-rooms.js';
 import { RELICS, relicById, relicForRoom } from './relic-table.js';
@@ -12,13 +12,13 @@ import { updateHero, swingAttack, drawHero } from './hero-combat.js';
 import { drawRoom, drawDarkness, LOUD_DOOR, QUIET_DOOR } from './render-room.js';
 import { drawMonsters } from './monsters-drawn-in-code.js';
 import { drawMinimap } from './minimap-explored.js';
-import { drawHealthPlate, drawInventory } from './hud-health-inventory.js';
+import { drawHealthPlate, drawInventory, drawGearPlate, drawScaleStrip } from './hud-health-inventory.js';
 import { drawLoot, updateLoot, dropLoot, HEAL_COST_SCRAPS } from './loot-drops.js';
 import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle } from './hit-feedback.js';
 import { wakeWarden, updateWarden, drawWarden } from './warden-wakes.js';
 import { sfx, toggleMute } from './sound-synth.js';
 import { seedFromUrl, shotFromUrl, saveBest } from './save-run.js';
-import { priceQuietDoor } from './door-choice.js';
+import { priceQuietDoor, priceLoudDoor, drawDoorTag, SILENCE_COST_SCRAPS } from './door-choice.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -142,13 +142,13 @@ function poseShot(state, shot) {
     state.monsters[1].slow = 0.8;
     // cover loot: scrap + heart only, both clear of sprites (relic label
     // duplicated the loud-door tag and stacked under the bell prop)
-    state.loot = [loot(512, 566, 'scrap', 3), loot(408, 548, 'heart')];
+    state.loot = [];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 584, y: 290, t: 0.22, dur: 0.3 },
       { kind: 'star', x: 608, y: 444, t: 0.18, dur: 0.3 },
       { kind: 'dmg', x: 648, y: 258, text: '18', crit: false, t: 0.7, dur: 0.85 },
-      { kind: 'dmg', x: 684, y: 444, text: '28', crit: true, t: 0.62, dur: 0.85 },
+      { kind: 'dmg', x: 656, y: 432, text: '28', crit: true, t: 0.62, dur: 0.85 },
     ];
   } else if (shot === 'door') {
     state.floor = 1; state.rooms = generateFloor(1, state.seed);
@@ -162,7 +162,7 @@ function poseShot(state, shot) {
     state.nextRelic = relicById('ember-hammer');
     state.monsters = [M(0, 586, 348, 0.55, 0.7), M(1, 306, 300, 1, 0.6), M(3, 648, 492, 0.9, 0.85)];
     state.monsters[0].flash = 0.9;
-    state.loot = [loot(540, 500, 'scrap', 3), loot(398, 540, 'heart')];
+    state.loot = [loot(566, 458, 'scrap', 3), loot(322, 472, 'heart')];
     state.swingFx = { shape: 'arc', angle: state.hero.aimAngle, arc: 2.5, reach: 185, color: '#ff9a3c', t: 0.16, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 586, y: 338, t: 0.22, dur: 0.3 },
@@ -182,8 +182,8 @@ function poseShot(state, shot) {
                       M(1, 280, 292, 0.85, 0.9), M(4, 714, 490, 0.9, 0.3)];
     state.monsters[0].slow = 1.4; state.monsters[0].flash = 0.3;
     state.monsters[1].slow = 1.0;
-    state.loot = [loot(466, 548, 'relic', 1, relicById('frost-bell')),
-                  loot(578, 562, 'scrap', 3), loot(382, 520, 'heart')];
+    state.loot = [loot(428, 470, 'relic', 1, relicById('frost-bell')),
+                  loot(596, 540, 'scrap', 3), loot(300, 512, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.15, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 612, y: 340, t: 0.22, dur: 0.3 },
@@ -204,7 +204,7 @@ function poseShot(state, shot) {
     state.shockwave = { x: 596, y: 205, r: 300, t: 0.62 };
     state.wakeBanner = 2;
     state.monsters = [M(0, 356, 340, 0.7, 0.8), M(3, 660, 522, 0.8, 0.9), M(1, 268, 452, 0.9, 0.7)];
-    state.loot = [loot(548, 572, 'heart'), loot(448, 578, 'scrap', 3)];
+    state.loot = [loot(706, 548, 'heart'), loot(318, 540, 'scrap', 3)];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.13, dur: 0.26 };
     state.fx = [{ kind: 'dmg', x: 712, y: 300, text: '18', crit: false, t: 0.7, dur: 0.85 }];
   }
@@ -225,6 +225,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter') state.started = true;
   if (e.code === 'KeyE') interact();
   if (e.code === 'KeyF') heal();
+  if (e.code === 'KeyG') muffle();
   if (e.code === 'KeyP') state.paused = !state.paused;
   if (e.code === 'KeyM') say(state, toggleMute() ? 'Muted' : 'Sound on');
   if (e.code === 'KeyR') { state = newState(seedFromUrl()); state.started = true; }
@@ -266,6 +267,19 @@ function interact() {
   if (near(LOUD_DOOR)) return openDoor(state, 'loud');
   if (near(QUIET_DOOR)) return openDoor(state, 'quiet');
   say(state, 'Walk to a priced door and press E — loud rings, quiet pays');
+}
+
+// Quiet scraps buy silence: muffle the bell back one ring. The interlock
+// that makes the quiet door a real system, not a consolation prize.
+function muffle() {
+  if (state.warden) return say(state, 'Too late to muffle — the Warden is awake');
+  if (state.bell <= 0) return say(state, 'The bell is already silent');
+  if (state.scraps < SILENCE_COST_SCRAPS)
+    return say(state, 'Silence costs ' + SILENCE_COST_SCRAPS + ' scraps (G) — quiet doors pay them');
+  state.scraps -= SILENCE_COST_SCRAPS;
+  state.bell -= 1;
+  say(state, 'Muffled! BELL ' + state.bell + '/9 — silence bought with scraps');
+  sfx.pickup();
 }
 
 function heal() {
@@ -333,11 +347,18 @@ function draw() {
   drawImpactStars(ctx, state);
   drawDarkness(ctx, state, time);
   drawDamageNumbers(ctx, state);
+  // priced door tags above the darkness: the decision always pops
+  drawDoorTag(ctx, 692, 396, priceLoudDoor(state.nextRelic),
+    Math.hypot(state.hero.x - 967, state.hero.y - 375) < 150);
+  drawDoorTag(ctx, 140, 510, priceQuietDoor(state.floor),
+    Math.hypot(state.hero.x - 97, state.hero.y - 518) < 150);
   // HUD plates above darkness, same anchors every shot
   drawMinimap(ctx, state, time);
   drawBellCounter(ctx, state);
   drawHealthPlate(ctx, state);
+  drawGearPlate(ctx, state);
   drawInventory(ctx, state);
+  drawScaleStrip(ctx);
   drawAimReticle(ctx, state);
   if (state.wakeBanner > 0) {
     ctx.save();
@@ -356,9 +377,9 @@ function draw() {
     const w = ctx.measureText(state.message).width + 44;
     ctx.fillStyle = 'rgba(8,12,28,0.92)';
     ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 2.5;
-    roundRect(ctx, 512 - w / 2, 576, w, 46, 12); ctx.fill(); ctx.stroke();
+    roundRect(ctx, 512 - w / 2, 428, w, 46, 12); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(state.message, 512, 606);
+    ctx.fillText(state.message, 512, 458);
     ctx.restore();
   }
   if (!state.started && !SHOT) drawTitle();
@@ -380,11 +401,11 @@ function drawTitle() {
   ctx.fillText('Quiet doors pay scraps instead. At 9/9, the Warden wakes.', 512, 290);
   ctx.fillStyle = '#b8f1e8';
   ctx.font = '700 25px system-ui, sans-serif';
-  ctx.fillText('3 floors · ' + TOTAL_ROOMS + ' rooms · 18 relics · 5 monster kinds', 512, 348);
+  ctx.fillText('3 floors · ' + TOTAL_ROOMS + ' rooms · 18 relics · 5 foes + the Warden', 512, 348);
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 24px system-ui, sans-serif';
   ctx.fillText('WASD move · mouse aim · click attack · Shift dash', 512, 412);
-  ctx.fillText('E priced door / stair · F heal (10 scraps) · P pause · M mute', 512, 448);
+  ctx.fillText('E priced door / stair · F heal 10 · G silence -1 ring for 12 scraps', 512, 448);
   ctx.fillStyle = '#ffdf9e';
   ctx.font = '900 32px system-ui, sans-serif';
   ctx.fillText('Click or press Enter to descend', 512, 528);

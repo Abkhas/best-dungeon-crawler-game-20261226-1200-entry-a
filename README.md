@@ -9,14 +9,19 @@ the Warden, quiet doors pay scraps instead: 3 floors, 36 rooms, 18 relics,
 5 monster kinds, gear that rewrites your swing.**
 
 A complete original top-down dungeon crawler. Explore each room, then
-choose: the **loud door** (+1 RING, a relic beyond it) or the **quiet
-door** (+scraps, no ring). The giant **BELL x/9** counter and the pips
+choose: the **loud door** (+1 RING, a named relic beyond it) or the
+**quiet door** (+scraps, no ring). Scraps are the second priced system,
+interlocked with the bell: **12 scraps buy silence** (G muffles the bell
+back one ring) and 10 buy a heal (F), so quiet doors can undo loud ones. The giant **BELL x/9** counter and the pips
 engraved on the hanging bell prop always agree. At **9/9 the Warden
 wakes**, cracks the bell, and hunts you — the cyan stair becomes escape
 pressure. Descend 3 floors and escape past it to win; fall to it or to
 HP 0 and the bell tolls.
 
-Gear changes the fight, visibly: **Frost Bell** turns your swing into a
+The descent shaft plate stacks all 3 floors (36 rooms, lit as cleared,
+Warden eyes on floor 3) and a scale strip feet every frame: **3 FLOORS ·
+36 ROOMS · 18 RELICS · 5 FOES + WARDEN**. Named gear worn/held is listed
+beside the hero with its priced effect. Gear changes the fight, visibly: **Frost Bell** turns your swing into a
 freezing cone, **Ember Hammer** into a wide burning arc with knockback,
 **Scrap Magnet** into a pull field that chips monsters and drags loot
 in. 18 relics total, 5 monster kinds (Gloam Pup swarm, Veil Cantor
@@ -32,7 +37,7 @@ http://localhost:8080.
 
 - **WASD / arrows** move (235 px/s), **mouse** aim, **click / space** attack
 - **Shift** dash (i-frames), **E** open priced door / take stair
-- **F** heal for 10 scraps (quiet-door scraps matter), **P** pause, **M** mute, **R** restart
+- **F** heal for 10 scraps, **G** silence: -1 ring for 12 scraps, **P** pause, **M** mute, **R** restart
 - `?seed=N` reproduces a run; `?shot=cover|door|frost|warden&seed=7` poses screenshot states
 
 ## Structure — one file, one job
