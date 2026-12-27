@@ -33,11 +33,9 @@ export function drawLoot(ctx, state, time) {
   for (const l of state.loot) {
     const bob = Math.sin(time * 3 + l.bob) * 4;
     ctx.save(); ctx.translate(l.x, l.y + bob);
-    // highlight ring + glint sparkle
     ctx.strokeStyle = 'rgba(255,217,77,0.9)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.ellipse(0, 24, 30, 10, 0, 0, 7); ctx.stroke();
     if (l.kind === 'scrap') {
-      // a PILE of scrap gears on the floor, not one coin icon
       for (const [px, py, pr] of [[-20, 10, 17], [18, 12, 15], [0, -6, 21]]) {
         ctx.beginPath(); ctx.arc(px, py, pr, 0, 7);
         ctx.fillStyle = '#ffd94d'; ctx.fill();
@@ -65,7 +63,6 @@ export function drawLoot(ctx, state, time) {
       ctx.closePath(); ctx.fill(); ctx.stroke();
       drawBellIcon(ctx, 0, 0, 0.85, '#fff0fb');
     }
-    // glint
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
     const gx = 20, gy = -22;
     ctx.beginPath();
@@ -76,14 +73,10 @@ export function drawLoot(ctx, state, time) {
   }
 }
 
-// Floating loot labels drawn as a top pass (above sprites and darkness)
-// so a price is never occluded by the hero or a monster standing on it.
 export function drawLootLabels(ctx, state, time) {
-  // polish5 declutter: only the relic carries a price tag in-world
   for (const l of state.loot.filter(l => l.kind === 'relic')) {
     const bob = Math.sin(time * 3 + l.bob) * 4;
     ctx.save(); ctx.translate(l.x, l.y + bob);
-    // floating label, icon matches lit inventory slot
     ctx.font = '900 16px system-ui, sans-serif';
     ctx.textAlign = 'center';
     const multi = state.loot.filter(x => x.kind === 'relic').length > 1;

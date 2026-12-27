@@ -43,6 +43,10 @@ export function swingAttack(state) {
   else if (swing.shape === 'magnet') hits = scrapMagnet(state);
   else if (swing.name === 'EMBER HAMMER') hits = emberArc(state, hero.aimAngle);
   else hits = emberArcSoft(state, hero.aimAngle);
+  if (hits.length && state.tollCharge > 0) { // TOLL: dodged telegraphs pay +6 each
+    const bonus = 6 * state.tollCharge; state.tollCharge = 0;
+    hits[0].monster.hp -= bonus; hits[0].dmg += bonus;
+  }
   for (const h of hits) {
     state.fx.push({ kind: 'star', x: h.monster.x, y: h.monster.y - 10, t: 0.3, dur: 0.3 });
     state.fx.push({ kind: 'dmg', x: h.x, y: h.y, text: String(h.dmg), crit: h.crit, t: 0.85, dur: 0.85 });
@@ -53,14 +57,12 @@ export function swingAttack(state) {
 }
 
 function emberArcSoft(state, angle) {
-  // base lantern blade: same arc test, gentler knockback (in gear file terms)
   const before = state.monsters.map(m => m.hp);
   const hits = emberArc(state, angle);
   state.monsters.forEach((m, i) => { if (before[i] !== m.hp) { m.vx *= 0.45; m.vy *= 0.45; } });
   return hits;
 }
 
-// Hero >=96px tall, mid-swing pose driven by swingT, lantern pool anchor.
 export function drawHero(ctx, state, time) {
   const hero = state.hero;
   const bob = Math.sin(hero.walkPhase) * 3;
@@ -68,7 +70,6 @@ export function drawHero(ctx, state, time) {
   ctx.save();
   ctx.translate(hero.x, hero.y + bob);
   ctx.scale(1.3, 1.3); // polish7: hero LARGE, never shrunk
-  // shadow + bone-cyan ground ring: hero separates from monsters at 384
   ctx.fillStyle = 'rgba(0,0,0,0.66)'; // polish8 ground ellipse + long SE cast shadow
   ctx.beginPath(); ctx.ellipse(10, 57, 54, 14, 0.1, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
@@ -76,7 +77,6 @@ export function drawHero(ctx, state, time) {
   ctx.strokeStyle = 'rgba(184,241,232,0.95)'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.ellipse(0, 52, 46, 14, 0, 0, 7); ctx.stroke();
   if (hero.iframes > 0 && Math.floor(time * 18) % 2 === 0) ctx.globalAlpha = 0.55;
-  // cloak (warm amber, the only warm figure)
   const cloak = ctx.createLinearGradient(0, -58, 0, 54);
   cloak.addColorStop(0, hero.flash > 0.4 ? '#ffffff' : '#ffb340');
   cloak.addColorStop(0.55, '#f07f2e');
@@ -92,18 +92,15 @@ export function drawHero(ctx, state, time) {
     ctx.quadraticCurveTo(-48, -54, 0, -62);
     ctx.closePath();
   };
-  // bright rim first (lantern halo), then fill + black edge inside it
   cloakPath();
   ctx.strokeStyle = 'rgba(255,220,160,0.85)'; ctx.lineWidth = 7; ctx.stroke();
   cloakPath(); ctx.fill();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5; ctx.stroke();
-  // painterly cloak folds: shaded seams down the amber cloth
   ctx.strokeStyle = 'rgba(120,48,14,0.55)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
   for (const fx of [-34, -18, 20, 36]) {
     ctx.beginPath(); ctx.moveTo(fx * 0.55, -34);
     ctx.quadraticCurveTo(fx, 8, fx * 0.9, 48); ctx.stroke();
   }
-  // woven-cloth texture: deterministic speckle over the cloak
   for (let i = 0; i < 26; i++) {
     const tx2 = Math.sin(i * 37.7) * 40, ty2 = -44 + (i * 29 % 92);
     ctx.fillStyle = i % 2 ? 'rgba(255,226,170,0.20)' : 'rgba(110,44,12,0.22)';
@@ -111,18 +108,15 @@ export function drawHero(ctx, state, time) {
   }
   ctx.fillStyle = 'rgba(255,240,200,0.35)';
   ctx.beginPath(); ctx.ellipse(-24, -30, 15, 30, 0.35, 0, 7); ctx.fill();
-  // near-white core tunic
   ctx.fillStyle = '#fff6dd';
   ctx.beginPath();
   ctx.moveTo(0, -34); ctx.lineTo(22, 8); ctx.lineTo(13, 44); ctx.lineTo(-13, 44); ctx.lineTo(-22, 8);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(10,15,34,0.55)'; ctx.lineWidth = 3; ctx.stroke();
-  // belt + bell buckle
   ctx.fillStyle = '#3a2403'; ctx.fillRect(-22, 16, 44, 9);
   ctx.fillStyle = '#ffd94d';
   ctx.beginPath(); ctx.arc(0, 20, 7, 0, 7); ctx.fill();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 2.5; ctx.stroke();
-  // worn gear shows on the body: IRON HEART emblem on the chest
   if (state.inventory.some(r => r.id === 'iron-heart')) {
     ctx.fillStyle = '#ff5f7a'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -131,11 +125,9 @@ export function drawHero(ctx, state, time) {
     ctx.bezierCurveTo(7, -18, 13, -6, 0, 6);
     ctx.fill(); ctx.stroke();
   }
-  // hood + face
   ctx.fillStyle = '#f07f2e';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(0, -46, 27, 0, 7); ctx.fill(); ctx.stroke();
-  // hood shadow: face in warm darkness, amber eyes — painterly, not cartoon
   const face = ctx.createRadialGradient(-6, -54, 4, 0, -44, 24);
   face.addColorStop(0, '#8a5a34'); face.addColorStop(0.6, '#4a2e1a'); face.addColorStop(1, '#241408');
   ctx.fillStyle = face;
@@ -148,7 +140,6 @@ export function drawHero(ctx, state, time) {
   ctx.shadowBlur = 0;
   ctx.strokeStyle = 'rgba(255,223,170,0.5)'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.moveTo(-4, -33); ctx.lineTo(5, -33); ctx.stroke();
-  // scarf tail
   ctx.fillStyle = '#e34f6a';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
   ctx.beginPath();
@@ -156,10 +147,8 @@ export function drawHero(ctx, state, time) {
   ctx.quadraticCurveTo(-44, -18 + Math.sin(time * 5) * 5, -52, 4);
   ctx.quadraticCurveTo(-30, 2, -16, -12);
   ctx.closePath(); ctx.fill(); ctx.stroke();
-  // lantern arm (left)
   ctx.strokeStyle = '#b44a1e'; ctx.lineWidth = 13; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-30, -14); ctx.quadraticCurveTo(-52, 2, -54, 22); ctx.stroke();
-  // lantern: bright core + cage
   ctx.fillStyle = '#fff3cf';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 4;
   roundBox(ctx, -72, 16, 34, 42, 7); ctx.fill(); ctx.stroke();
@@ -169,13 +158,11 @@ export function drawHero(ctx, state, time) {
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(-72, 29); ctx.lineTo(-38, 29); ctx.moveTo(-72, 45); ctx.lineTo(-38, 45); ctx.stroke();
   ctx.beginPath(); ctx.arc(-55, 14, 9, Math.PI, 0); ctx.stroke();
-  // sword arm (right), rotated by aim + swing sweep
   const armA = hero.aimAngle + (hero.swingT > 0 ? -0.9 + swingP * 1.8 : 0.35);
   ctx.save();
   ctx.translate(30, -16); ctx.rotate(armA);
   ctx.strokeStyle = '#f07f2e'; ctx.lineWidth = 13;
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(30, 0); ctx.stroke();
-  // blade tinted by current gear
   const swing = currentSwing(state);
   ctx.fillStyle = swing.color;
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3.5;
@@ -183,7 +170,6 @@ export function drawHero(ctx, state, time) {
   ctx.moveTo(30, -6); ctx.lineTo(96, -2); ctx.lineTo(108, 2); ctx.lineTo(96, 7); ctx.lineTo(30, 7);
   ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#3a2403'; ctx.fillRect(24, -10, 8, 21);
-  // held gear charm at the guard: frost bell / ember head / magnet ring
   const held = state.inventory.find(r => r.swing);
   if (held && held.id === 'frost-bell') {
     ctx.fillStyle = '#aee9ff'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 2.5;

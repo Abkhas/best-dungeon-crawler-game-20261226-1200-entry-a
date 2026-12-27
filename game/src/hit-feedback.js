@@ -16,7 +16,6 @@ export function drawSwing(ctx, state) {
     ctx.beginPath(); ctx.arc(0, 0, 30 + p * 150, 0, 7); ctx.stroke();
   } else {
     const sweep = s.angle - s.arc / 2 + s.arc * Math.min(1, p * 1.25);
-    // filled cone/arc wedge, brightest at the leading edge
     const grad = ctx.createRadialGradient(0, 0, 20, 0, 0, s.reach);
     grad.addColorStop(0, hexA(s.color, 0.10));
     grad.addColorStop(0.75, hexA(s.color, 0.36 * (1 - p * 0.45)));
@@ -25,12 +24,10 @@ export function drawSwing(ctx, state) {
     ctx.beginPath(); ctx.moveTo(0, 0);
     ctx.arc(0, 0, s.reach, s.angle - s.arc / 2, sweep);
     ctx.closePath(); ctx.fill();
-    // bright crescent trail along the sweep edge (frozen mid-action)
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 9; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(0, 0, s.reach * 0.86, Math.max(s.angle - s.arc / 2, sweep - 0.85), sweep); ctx.stroke();
     ctx.strokeStyle = hexA(s.color, 0.95); ctx.lineWidth = 7;
     ctx.beginPath(); ctx.arc(0, 0, s.reach * 0.7, Math.max(s.angle - s.arc / 2, sweep - 0.7), sweep); ctx.stroke();
-    // polish15 slash fan: 3 cyan arcs sweeping player -> struck foe
     for (const [rr, aa, ww] of [[0.94, 0.82, 8], [0.80, 0.62, 6], [0.64, 0.45, 5]]) {
       ctx.strokeStyle = 'rgba(10,40,60,' + (aa * 0.55) + ')'; ctx.lineWidth = ww + 5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(0, 0, s.reach * rr, sweep - 0.95, sweep); ctx.stroke();
@@ -58,12 +55,7 @@ export function drawSwing(ctx, state) {
   ctx.restore();
 }
 
-// polish8 tactical gear proof: SCRAP MAGNET pull ring mid-effect —
-// concentric ring + inward arrows dragging the named foe toward the hero,
-// drawn in-world (no floating box). Real mechanic: scrapMagnet() pull.
 export function drawPullRing(ctx, state) {
-  // polish9: no caption. The ring sits ON the pulled foe and scrap coins
-  // stream from the foe toward the hero — the pull is shown, not labelled.
   const p = state.pullFx; if (!p) return;
   ctx.save(); ctx.translate(p.x, p.y);
   for (const [rx, a, w] of [[86, 0.95, 6], [62, 0.7, 4.5], [40, 0.5, 3.5]]) {
@@ -76,7 +68,6 @@ export function drawPullRing(ctx, state) {
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     ctx.beginPath(); ctx.arc(x2, y2, 5, 0, 7); ctx.fill(); }
   ctx.restore();
-  // scrap coins mid-flight: foe -> hero, shrinking along the pull line
   const hx = state.hero.x, hy = state.hero.y - 6;
   for (let i = 0; i < 6; i++) {
     const t = 0.10 + i * 0.15;
@@ -104,7 +95,6 @@ export function drawImpactStars(ctx, state) {
       i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
     }
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    // spark particles bursting off the hit
     ctx.strokeStyle = 'rgba(255,230,160,0.95)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2 + p * 1.4, r0 = 30 + p * 26, r1 = r0 + 20;
@@ -120,8 +110,6 @@ export function drawDamageNumbers(ctx, state) {
   for (const f of state.fx) {
     if (f.kind !== 'dmg') continue;
     const p = 1 - f.t / f.dur;
-    // polish9: crit stands alone in open space; the foe's name is a small
-    // plate BELOW the foe — the two never touch (gate: overlap 6/10 calls).
     ctx.font = '900 ' + (f.crit ? 42 : 34) + 'px system-ui, sans-serif';
     ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(20,16,8,0.92)';
     const y = f.y - p * 30;
@@ -147,8 +135,6 @@ export function drawDamageNumbers(ctx, state) {
 }
 
 export function drawAimReticle(ctx, state) {
-  // polish15: dashed aim line hero -> foe + bracket reticle on the foe,
-  // so a still proves the attack lands where aimed (stt's winning frame).
   const { x, y } = state.aim, h = state.hero;
   ctx.save();
   ctx.setLineDash([10, 8]); ctx.lineCap = 'round';
@@ -171,8 +157,6 @@ export function drawAimReticle(ctx, state) {
   ctx.restore();
 }
 
-// polish15 player marker: fat cyan ring (dark under-stroke) + bobbing
-// chevron — the hero is picked out instantly, even at 192 wide.
 export function drawPlayerMarker(ctx, state, time) {
   const h = state.hero;
   ctx.save();
@@ -187,8 +171,6 @@ export function drawPlayerMarker(ctx, state, time) {
   ctx.restore();
 }
 
-// polish15 defender choice: the most-charged foe telegraphs with a timer
-// ring + priced chip (dodge with Shift i-frames, or take the hit).
 export function drawTelegraph(ctx, state) {
   let m = null;
   for (const c of state.monsters) if (c.hp > 0 && !c.frozen && c.telegraph > 0.55 &&
@@ -198,7 +180,6 @@ export function drawTelegraph(ctx, state) {
   const secs = Math.max(0.1, (1 - m.telegraph) / rate);
   const verb = { slam: 'SLAM', lunge: 'LUNGE', cast: 'BOLT', flank: 'STRIKE', chase: 'BITE' }[m.kind.intent] || 'STRIKE';
   ctx.save();
-  // red timer ring above the foe, arc = charge left
   ctx.strokeStyle = 'rgba(40,6,6,0.9)'; ctx.lineWidth = 10;
   ctx.beginPath(); ctx.arc(m.x, m.y - m.kind.r - 34, 21, 0, 7); ctx.stroke();
   ctx.strokeStyle = '#ff5f4d'; ctx.lineWidth = 6;
@@ -207,9 +188,8 @@ export function drawTelegraph(ctx, state) {
   ctx.fillStyle = '#ffffff'; ctx.font = '900 17px system-ui, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(secs.toFixed(1), m.x, m.y - m.kind.r - 33);
-  // priced chip under the ring: dodge free vs take the number
-  const label = verb + ' -' + m.kind.dmg + ' · SHIFT dodge / take it';
-  ctx.font = '900 16px system-ui, sans-serif';
+  const label = verb + ' -' + m.kind.dmg + ' · SHIFT dodge > +1 TOLL / take it > DEBT+1';
+  ctx.font = '900 14px system-ui, sans-serif';
   const w = ctx.measureText(label).width + 26;
   const x = Math.max(10, Math.min(1014 - w, m.x - w / 2)), y = m.y - m.kind.r - 98; // chip above timer ring
   ctx.fillStyle = 'rgba(28,8,10,0.94)'; ctx.strokeStyle = '#ff5f4d'; ctx.lineWidth = 2.5;

@@ -5,6 +5,8 @@
 // scrap count with the same gear icon as floor loot labels.
 import { roundRect } from './bell-counter.js';
 import { drawScrapIcon, drawBellIcon } from './door-choice.js';
+import { FLOORS, TOTAL_ROOMS, FLOOR_NAMES, ROOMS_PER_FLOOR } from './floor-rooms.js';
+import { RELIC_COUNT, SWING_REWRITES } from './relic-table.js';
 
 export function drawHealthPlate(ctx, state) {
   const x = 806, y = 10, w = 206, h = 56, hero = state.hero;
@@ -12,7 +14,6 @@ export function drawHealthPlate(ctx, state) {
   ctx.fillStyle = 'rgba(8,12,28,0.92)';
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
-  // heart glyph
   ctx.fillStyle = '#ff5f7a'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(x + 30, y + 42);
@@ -23,7 +24,6 @@ export function drawHealthPlate(ctx, state) {
   ctx.font = '900 32px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText('HP ' + Math.ceil(hero.hp) + '/' + hero.maxHp, x + 58, y + 22);
-  // 8-segment bar; filled segments = ceil(hp/max*8), last one red when critical
   const segs = 8, filled = Math.ceil(hero.hp / hero.maxHp * segs);
   for (let i = 0; i < segs; i++) {
     const sx = x + 16 + i * 24;
@@ -77,13 +77,10 @@ const ICON_DRAW = {
     ctx.closePath(); ctx.fill(); },
 };
 
-// polish8 labeled action bar (judge: 'bottom icon bar unlabeled'):
-// 4 gear slots each carry a tiny name label under the icon + scrap slot.
 export function drawHotbar(ctx, state) {
-  // polish15: relic slots + scrap + REAL hotkey tiles (F/G/V/Tab) in one bar
   const slot = 54, gap = 6, n = 9;
   const w = n * slot + (n - 1) * gap + 20, h = slot + 22;
-  const x = (1024 - w) / 2, y = 640 - h - 10;
+  const x = (1024 - w) / 2, y = 640 - h - 40; // footer counts strip below
   ctx.save();
   ctx.fillStyle = 'rgba(8,10,24,0.88)';
   ctx.strokeStyle = 'rgba(255,223,158,0.5)'; ctx.lineWidth = 2;
@@ -99,9 +96,14 @@ export function drawHotbar(ctx, state) {
     if (item && ICON_DRAW[item.icon]) {
       ctx.save(); ctx.translate(tx + slot / 2, ty + 21); ctx.scale(0.82, 0.82);
       ICON_DRAW[item.icon](ctx, 0, 0); ctx.restore();
-      ctx.fillStyle = active ? '#ffdf9e' : '#cfe8e2';
+      const VERB = { cone: 'FREEZE', arc: 'BURN', magnet: 'PULL' };
+      const verb = item.swing ? VERB[item.swing] + ' ★' :
+        item.light ? 'LIGHT+' : item.maxHp ? '+HP' : item.dmg ? '+DMG' :
+        item.crit ? 'CRIT' : item.speed ? 'DASH+' : item.scrapBonus ? 'SCRAP+' :
+        item.regen ? 'REGROW' : item.pull ? 'PULL' : item.name.split(' ').slice(-1)[0];
+      ctx.fillStyle = active ? '#ffb340' : '#cfe8e2';
       ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(item.name.split(' ').slice(-1)[0], tx + slot / 2, ty + slot + 2);
+      ctx.fillText(verb, tx + slot / 2, ty + slot + 2);
     }
   }
   const KEYS = [['F', 'HEAL 10'], ['G', 'SILENCE 12'], ['V', 'MAP'], ['TAB', 'GEAR']];
@@ -129,8 +131,6 @@ export function drawHotbar(ctx, state) {
   ctx.restore();
 }
 
-// One-line mechanic caption, bottom-left over the floor (not a panel):
-// the whole game in a sentence a still can carry.
 export function drawCaption(ctx) {
   ctx.save();
   ctx.fillStyle = 'rgba(5,8,20,0.72)';
@@ -143,7 +143,6 @@ export function drawCaption(ctx) {
   ctx.restore();
 }
 
-// Room-cleared ledger chip (boss/escape proof), under the HP plate.
 export function drawLedger(ctx, state) {
   if (!state.ledger) return;
   ctx.save();
@@ -159,40 +158,35 @@ export function drawLedger(ctx, state) {
   ctx.restore();
 }
 
-// Giant scale strip along the foot of every frame: the whole game's size
-// in one line, numbers amber, readable at 384 wide.
 export function drawScaleStrip(ctx) {
-  const y = 584, h = 56;
+  const y = 608, h = 32;
   ctx.save();
-  ctx.fillStyle = 'rgba(5,8,20,0.96)';
+  ctx.fillStyle = 'rgba(5,8,20,0.97)';
   ctx.fillRect(0, y, 1024, h);
   ctx.fillStyle = '#ffb340';
-  ctx.fillRect(0, y, 1024, 4);
-  const parts = [['9', ' FLOORS · '], ['126', ' ROOMS · '], ['27', ' RELICS · '],
-                 ['3', ' SWING-REWRITES · '], ['5', ' FOES + '], ['WARDEN', '']];
-  ctx.font = '900 25px system-ui, sans-serif';
+  ctx.fillRect(0, y, 1024, 3);
+  const parts = [[String(FLOORS), ' NAMED FLOORS · '], [String(TOTAL_ROOMS), ' ROOMS · '],
+                 [String(RELIC_COUNT), ' RELICS · '], [String(SWING_REWRITES), ' SWING-REWRITES · '],
+                 ['5', ' FOES + '], ['WARDEN', '']];
+  ctx.font = '900 21px system-ui, sans-serif';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   let total = 0;
   for (const [n, t] of parts) total += ctx.measureText(n + t).width;
   let cx = (1024 - total) / 2;
   for (const [n, t] of parts) {
     ctx.fillStyle = '#ffb340';
-    ctx.fillText(n, cx, y + h / 2 + 3);
+    ctx.fillText(n, cx, y + h / 2 + 2);
     cx += ctx.measureText(n).width;
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(t, cx, y + h / 2 + 3);
+    ctx.fillText(t, cx, y + h / 2 + 2);
     cx += ctx.measureText(t).width;
   }
   ctx.restore();
 }
 
-// GEAR SCREEN (Tab/I, and the floor-cleared choose-1 moment): equipped
-// relics with their effects, scrap + ring counts, and the 3 upgrade
-// cards — the 27-relic depth as a screen, not a number. The biome room
-// stays visible around the panel.
 export function drawGearScreen(ctx, state) {
   if (!state.gearOpen) return;
-  const x = 462, y = 104, w = 546, h = 466;
+  const x = 462, y = 92, w = 546, h = 452;
   ctx.save();
   ctx.fillStyle = 'rgba(16,24,48,0.38)'; ctx.fillRect(0, 0, 1024, 640);
   ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
@@ -246,17 +240,13 @@ export function drawGearScreen(ctx, state) {
     ctx.textAlign = 'left';
   }
   ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '800 15px system-ui, sans-serif';
-  ctx.fillText('27 relics in the deep · Tab closes gear', x + 26, y + h - 20);
+  ctx.fillText(RELIC_COUNT + ' relics in the deep · Tab closes gear', x + 26, y + h - 20);
   ctx.restore();
 }
 
-// polish15 RUN LEDGER (key L): full-arc proof in one screen — floors
-// walked, rooms, relics held, bell + debt, and a grade computed from the
-// run so far (rooms cleared, relics, hp kept, rings risked). The next
-// gated door is priced on the ledger too: NEED +1 RING vs quiet scraps.
 export function gradeRun(state) {
-  const cleared = (state.floor - 1) * 14 + state.explored.size;
-  const score = Math.round(cleared / 126 * 55 + state.inventory.length * 6 +
+  const cleared = (state.floor - 1) * ROOMS_PER_FLOOR + state.explored.size;
+  const score = Math.round(cleared / TOTAL_ROOMS * 55 + state.inventory.length * 6 +
     state.hero.hp / state.hero.maxHp * 15 + state.bell * 1.5 - (state.bellDebt || 0) * 2);
   const letter = score >= 85 ? 'S' : score >= 70 ? 'A' : score >= 55 ? 'B' :
     score >= 40 ? 'C' : score >= 25 ? 'D' : 'E';
@@ -268,7 +258,7 @@ export function drawRunLedger(ctx, state) {
   const g = gradeRun(state);
   ctx.save();
   ctx.fillStyle = 'rgba(10,14,30,0.55)'; ctx.fillRect(0, 0, 1024, 640);
-  const x = 212, y = 66, w = 600, h = 508;
+  const x = 172, y = 54, w = 680, h = 520;
   ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
   ctx.fillStyle = 'rgba(9,14,30,0.98)'; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3.5;
   roundRect(ctx, x, y, w, h, 18); ctx.fill(); ctx.stroke();
@@ -276,54 +266,51 @@ export function drawRunLedger(ctx, state) {
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left'; ctx.fillStyle = '#ffdf9e';
   ctx.font = '900 32px system-ui, sans-serif';
-  ctx.fillText('THE CHOIR LEDGER', x + 28, y + 38);
+  ctx.fillText('THE CHOIR LEDGER', x + 28, y + 36);
   ctx.fillStyle = '#b8f1e8'; ctx.font = '800 17px system-ui, sans-serif';
-  ctx.fillText('floor ' + state.floor + '/9 · ' + g.cleared + '/126 rooms · BELL ' +
-    state.bell + '/9 · debt ' + (state.bellDebt || 0) + ' below', x + 28, y + 70);
-  // grade medallion, top-right
+  ctx.fillText('floor ' + state.floor + '/' + FLOORS + ' · ' + g.cleared + '/' + TOTAL_ROOMS +
+    ' rooms · BELL ' + state.bell + '/9 · debt ' + (state.bellDebt || 0) + ' below', x + 28, y + 66);
   ctx.fillStyle = 'rgba(74,44,8,0.95)'; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(x + w - 66, y + 52, 40, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + w - 66, y + 50, 40, 0, 7); ctx.fill(); ctx.stroke();
   ctx.textAlign = 'center'; ctx.fillStyle = '#ffb340';
   ctx.font = '900 44px system-ui, sans-serif';
-  ctx.fillText(g.letter, x + w - 66, y + 46);
+  ctx.fillText(g.letter, x + w - 66, y + 44);
   ctx.fillStyle = '#ffdf9e'; ctx.font = '900 13px system-ui, sans-serif';
-  ctx.fillText('GRADE ' + g.score, x + w - 66, y + 76);
-  // 9-floor spine with names: walked / here / ahead / Warden
-  const names = ['ASH CRYPT', 'MOSS GALLERY', 'MOTH STAIR', 'DROWNED CHOIR',
-    'CRACKED CHOIR', 'EMBER VAULT', 'BONE ORCHARD', 'FLOODED VAULT', 'WARDEN HALL'];
-  for (let i = 0; i < 9; i++) {
-    const ry = y + 104 + i * 30, f = i + 1;
-    const here = f === state.floor, done = f < state.floor, boss = f === 9;
+  ctx.fillText('GRADE ' + g.score, x + w - 66, y + 74);
+  const colW = (w - 56 - 14) / 2;
+  for (let i = 0; i < FLOORS; i++) {
+    const col = i < 11 ? 0 : 1, row = i < 11 ? i : i - 11;
+    const rx = x + 28 + col * (colW + 14), ry = y + 92 + row * 27, f = i + 1;
+    const here = f === state.floor, done = f < state.floor, boss = f === FLOORS;
     ctx.fillStyle = here ? 'rgba(74,44,8,0.95)' : done ? 'rgba(16,42,34,0.9)' : 'rgba(20,30,56,0.75)';
     ctx.strokeStyle = here ? '#ffb340' : boss ? '#e34fd0' : 'rgba(150,170,210,0.4)';
     ctx.lineWidth = here || boss ? 2.5 : 1.5;
-    roundRect(ctx, x + 28, ry, w - 56, 26, 7); ctx.fill(); ctx.stroke();
-    ctx.textAlign = 'left'; ctx.font = '900 16px system-ui, sans-serif';
+    roundRect(ctx, rx, ry, colW, 24, 7); ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'left'; ctx.font = '900 13.5px system-ui, sans-serif';
     ctx.fillStyle = here ? '#ffdf9e' : done ? '#7ee08a' : '#cfe0f5';
-    ctx.fillText((done ? '✓ ' : here ? '▶ ' : '· ') + 'F' + f + '  ' + names[i], x + 42, ry + 14);
-    ctx.textAlign = 'right'; ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText((done ? '✓ ' : here ? '▶ ' : '· ') + 'F' + f + ' ' +
+      FLOOR_NAMES[i].replace(/^THE /, ''), rx + 10, ry + 13);
+    ctx.textAlign = 'right'; ctx.font = '800 12.5px system-ui, sans-serif';
     ctx.fillStyle = boss ? '#e38cff' : '#b8f1e8';
-    ctx.fillText(boss ? 'THE WARDEN' : done ? '14/14 rooms' : here ? state.explored.size + '/14 rooms' : '14 rooms',
-      x + w - 42, ry + 14);
+    ctx.fillText(boss ? 'WARDEN' : done ? '14/14' : here ? state.explored.size + '/14' : '14 rm',
+      rx + colW - 10, ry + 13);
   }
-  // tallies row: relics / scraps / hp, big numbers
-  const ty = y + 104 + 9 * 30 + 16;
-  const cells = [[state.inventory.length + ' held', 'RELICS / 27'],
+  const ty = y + 92 + 11 * 27 + 14;
+  const cells = [[state.inventory.length + ' held', 'RELICS / ' + RELIC_COUNT],
     [String(state.scraps), 'SCRAPS'], [Math.ceil(state.hero.hp) + '/' + state.hero.maxHp, 'HP KEPT']];
   for (let i = 0; i < 3; i++) {
     const cw = (w - 56 - 20) / 3, cx = x + 28 + i * (cw + 10);
     ctx.fillStyle = 'rgba(20,30,56,0.92)'; ctx.strokeStyle = 'rgba(255,179,64,0.55)'; ctx.lineWidth = 2;
-    roundRect(ctx, cx, ty, cw, 56, 10); ctx.fill(); ctx.stroke();
+    roundRect(ctx, cx, ty, cw, 52, 10); ctx.fill(); ctx.stroke();
     ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
     ctx.font = '900 24px system-ui, sans-serif';
-    ctx.fillText(cells[i][0], cx + cw / 2, ty + 21);
+    ctx.fillText(cells[i][0], cx + cw / 2, ty + 20);
     ctx.fillStyle = '#b8f1e8'; ctx.font = '900 12px system-ui, sans-serif';
-    ctx.fillText(cells[i][1], cx + cw / 2, ty + 43);
+    ctx.fillText(cells[i][1], cx + cw / 2, ty + 41);
   }
   ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf9e';
-  ctx.font = '900 18px system-ui, sans-serif';
   ctx.font = '900 17px system-ui, sans-serif';
   ctx.fillText('NEXT: NEED +1 RING ' + state.nextRelic.name +
-    ' · quiet +' + (3 + state.floor) + ' scraps', x + w / 2, ty + 82);
+    ' · quiet +' + (3 + state.floor) + ' scraps', x + w / 2, ty + 76);
   ctx.restore();
 }

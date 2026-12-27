@@ -13,7 +13,6 @@ export const MONSTER_KIND_COUNT = MONSTER_KINDS.length; // 5
 export function spawnMonsters(room, rnd, avoid) {
   const out = [];
   const kinds = [];
-  // guarantee variety: cycle kinds shuffled by room, floor adds brutes/casters
   const order = [0, 3, 1, 4, 2, 0, 3, 4, 1, 2];
   for (let i = 0; i < room.monsterCount; i++) kinds.push(MONSTER_KINDS[order[(i + room.index) % order.length]]);
   for (const k of kinds) {
@@ -58,8 +57,13 @@ export function updateMonsters(state, dt) {
     if (d > m.kind.r + 26) { m.x += mx * sp * dt; m.y += my * sp * dt; }
     m.x = Math.max(90, Math.min(950, m.x));
     m.y = Math.max(170, Math.min(590, m.y));
-    // contact damage with hero i-frames
-    if (d < m.kind.r + 30 && hero.iframes <= 0 && !state.over) {
+    if (m.telegraph < 0.2) m.tollPaid = false;
+    if (d < m.kind.r + 30 && hero.dashT > 0 && m.telegraph > 0.55 && !m.tollPaid && !state.over) {
+      m.tollPaid = true; m.telegraph = 0; m.stun = Math.max(m.stun, 0.35);
+      state.tollCharge = Math.min(3, (state.tollCharge || 0) + 1);
+      state.message = 'DODGED — +1 TOLL (next swing +6)'; state.messageT = 2;
+    } else if (d < m.kind.r + 30 && hero.iframes <= 0 && !state.over) {
+      if (m.telegraph > 0.55) state.bellDebt = (state.bellDebt || 0) + 1;
       hero.hp -= m.kind.dmg; hero.iframes = 0.7; hero.flash = 1;
       state.shake = Math.max(state.shake, 5);
       if (hero.hp <= 0) { hero.hp = 0; state.over = true; state.won = false; state.deathCause = m.kind.name; }

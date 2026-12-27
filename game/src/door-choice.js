@@ -4,9 +4,6 @@
 // icon+number survives at 384 wide even when the words die.
 import { roundRect } from './bell-counter.js';
 
-// Second priced system, interlocked with the bell: quiet-door scraps buy
-// SILENCE — 12 scraps muffle the bell by 1 ring (key G), 10 heal (key F).
-// Both door tags print their price AND what the price buys, on the choice.
 export const SILENCE_COST_SCRAPS = 12;
 export function priceLoudDoor(relic) {
   return { kind: 'loud', rings: 1, relic, label: '+1 RING', sub: relic.name + ' · gated' };
@@ -15,8 +12,6 @@ export function priceQuietDoor(floor) {
   return { kind: 'quiet', rings: 0, scraps: 3 + floor, label: '+' + (3 + floor) + ' SCRAPS', sub: 'quiet · no ring' };
 }
 
-// Draw one priced arch label: small, ON the arch, price + next-door
-// preview in two short lines. No floating callout boxes (polish7).
 export function drawDoorTag(ctx, x, y, price, pulse, nextFoes) {
   const w = 198, h = 48;
   ctx.save();

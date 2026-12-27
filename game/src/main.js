@@ -1,5 +1,5 @@
 // main.js — BELLDEEP boot + loop. Complete dungeon crawler: explore
-// 9 floors x 14 rooms (126), choose priced doors (loud relic +1 ring toward
+// 21 named floors x 14 rooms (294), 42 relics, choose priced doors (loud relic +1 ring toward
 // BELL 9/9 and the Warden, or quiet scraps), fight 5 monster kinds with
 // gear that rewrites your swing, loot, descend, escape or fall.
 // WASD/arrows move, mouse aim, click/space attack, Shift dash, E door,
@@ -12,7 +12,7 @@ import { updateHero, swingAttack, drawHero } from './hero-combat.js';
 import { drawRoom, drawDarkness, LOUD_DOOR, QUIET_DOOR } from './render-room.js';
 import { drawMonsters } from './monsters-drawn-in-code.js';
 import { drawMinimap, drawFloorMap } from './minimap-explored.js';
-import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip, drawGearScreen, drawRunLedger } from './hud-health-inventory.js';
+import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip, drawGearScreen, drawRunLedger, gradeRun } from './hud-health-inventory.js';
 import { drawLoot, drawLootLabels, updateLoot, dropLoot, HEAL_COST_SCRAPS } from './loot-drops.js';
 import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle, drawPullRing, drawPlayerMarker, drawTelegraph } from './hit-feedback.js';
 import { wakeWarden, updateWarden, drawWarden, drawSlamTelegraph, drawWardenHp } from './warden-wakes.js';
@@ -35,7 +35,7 @@ function newState(seed) {
     over: false, won: false, deathCause: '', started: false, paused: false,
     shake: 0, bellFlash: 0, pickupFlash: 0, wakeBanner: 0, wokeAt: -99,
     shotMode: SHOT, message: '', messageT: 0, swingFx: null, pendingRelic: null, ledger: null,
-    gearOpen: false, gearTitle: '', chooseRelics: [], bellDebt: 0, mapOpen: false, ledgerOpen: false,
+    gearOpen: false, gearTitle: '', chooseRelics: [], bellDebt: 0, tollCharge: 0, mapOpen: false, ledgerOpen: false,
   };
   enterRoom(state, 0, true);
   return state;
@@ -110,12 +110,12 @@ function useStair(state) {
       const rnd = seededRandom(state.seed + state.floor * 31337);
       for (let i = 0; i < state.bellDebt; i++) {
         const kind = MONSTER_KINDS[i % MONSTER_KINDS.length];
-        const hp = Math.round(kind.hp * 1.15);
+        const hp = Math.round(kind.hp * 1.30); // ambush +30% HP, as priced on the DEBT plate
         state.monsters.push({ kind, x: 560 + rnd() * 300, y: 240 + rnd() * 260,
           hp, maxHp: hp, vx: 0, vy: 0, stun: 0, slow: 0, frozen: 0,
           phase: rnd() * 6.28, telegraph: 0, flash: 0 });
       }
-      say(state, 'BELL-DEBT DUE — ' + state.bellDebt + ' tolled foes were waiting below!');
+      say(state, 'BELL-DEBT DUE — ' + state.bellDebt + ' tolled foes ambush at +30% HP!');
       state.bellDebt = 0;
     }
     state.hero.x = 240; state.hero.y = 420;
@@ -123,7 +123,6 @@ function useStair(state) {
   }
 }
 
-// ---------- posed screenshot states (real reachable states, seeded) ----------
 function poseShot(state, shot) {
   state.started = true;
   state.time = 2.35;
@@ -135,11 +134,9 @@ function poseShot(state, shot) {
   const loot = (x, y, kind, amount, relic) =>
     ({ x, y, kind, amount: amount || 1, relic, bob: x * 0.02, vx: 0, vy: 0 });
   if (shot === 'cover') {
-    // COVER: floor 5/9 (62/126 rooms), BELL 7/9, ONE crit, ONE loot tag,
-    // 3 big foes, priced doors on their arches, statues waking, toll cracks.
-    state.floor = 5; state.rooms = generateFloor(5, state.seed);
+    state.floor = 11; state.rooms = generateFloor(11, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
-    state.bell = 7; state.scraps = 17; state.bellDebt = 2;
+    state.bell = 7; state.scraps = 17; state.bellDebt = 2; state.tollCharge = 1;
     state.hero.x = 452; state.hero.y = 440; state.hero.hp = 62; state.hero.swingT = 0.15;
     state.hero.walkPhase = 2.1;
     state.aim = { x: 648, y: 380 };
@@ -154,28 +151,24 @@ function poseShot(state, shot) {
     state.pullFx = { x: 726, y: 512 }; // scrap coins stream skitter -> hero
     state.monsters[1].frozen = 0.9; state.monsters[1].flash = 0.3;
     state.monsters[2].slow = 0.8; state.monsters[2].flash = 0.3;
-    // loot on the floor (criterion 1), unlabelled: scrap pile + heart
-    state.loot = [loot(348, 542, 'scrap', 5), loot(566, 536, 'heart')]; // loot on floor, clear of hotbar
+    state.loot = [loot(348, 518, 'scrap', 5), loot(566, 514, 'heart')]; // loot on floor, clear of hotbar
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 614, y: 378, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 648, y: 300, text: '28', crit: true, anchorY: 348, name: 'HOODED UMBRA', nameX: 648, nameY: 466, t: 0.78, dur: 0.85 }, // crit anchored on foe, name below
+      { kind: 'dmg', x: 648, y: 300, text: '28', crit: true, anchorY: 348, name: 'HOODED UMBRA · TOLL-FROZEN', nameX: 648, nameY: 466, t: 0.78, dur: 0.85 }, // crit anchored on foe, name below
     ];
   } else if (shot === 'explore') {
-    // SMALL 1: full-arc ledger (key L) — 9-floor spine, grade, tallies,
-    // next gated door priced. Same run state as the cover.
-    state.floor = 5; state.rooms = generateFloor(5, state.seed);
+    state.floor = 11; state.rooms = generateFloor(11, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
-    state.bell = 7; state.scraps = 17; state.bellDebt = 2;
+    state.bell = 7; state.scraps = 17; state.bellDebt = 2; state.tollCharge = 1;
     state.hero.x = 408; state.hero.y = 430; state.hero.hp = 62;
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
-    state.ledgerOpen = true;
+    state.mapOpen = true;
     state.monsters = [M(2, 252, 462, 0.8, 0.4), M(4, 632, 388, 0.4, 0.8)];
     state.monsters[1].frozen = 0.9;
   } else if (shot === 'upgrade') {
-    // SMALL 2: floor 8 cleared — choose 1 of 3 relics, BELL 8/9, one crit.
-    state.floor = 8; state.rooms = generateFloor(8, state.seed);
+    state.floor = 17; state.rooms = generateFloor(17, state.seed);
     state.roomIndex = 13; state.explored = new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13]);
     state.bell = 8; state.scraps = 31;
     state.hero.x = 420; state.hero.y = 446; state.hero.hp = 48; state.hero.swingT = 0.14;
@@ -192,15 +185,14 @@ function poseShot(state, shot) {
     state.hero.aimAngle = Math.atan2(382 - 460, 212 - 336);
     state.monsters = [M(2, 212, 382, 0.35, 0.7)]; // toll-frozen in the floodwater
     state.monsters[0].frozen = 0.9; state.monsters[0].flash = 0.3;
-    state.loot = [loot(368, 542, 'relic', 1, relicById('second-bell'))];
+    state.loot = [loot(368, 518, 'relic', 1, relicById('second-bell'))];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 190, color: '#aee9ff', t: 0.15, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 212, y: 372, t: 0.22, dur: 0.3 },
       { kind: 'dmg', x: 212, y: 296, text: '28', crit: true, t: 0.7, dur: 0.85 },
     ];
   } else if (shot === 'warden') {
-    // SMALL 3: floor 9/9 boss — WARDEN AWAKE HP bar, slam ring, escape stair.
-    state.floor = 9; state.rooms = generateFloor(9, state.seed);
+    state.floor = 21; state.rooms = generateFloor(21, state.seed);
     state.roomIndex = 13; state.explored = new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13]);
     state.bell = 9; state.scraps = 34;
     state.hero.x = 452; state.hero.y = 462; state.hero.hp = 26; state.hero.swingT = 0.18;
@@ -214,7 +206,7 @@ function poseShot(state, shot) {
     state.shockwave = { x: 512, y: 220, r: 300, t: 0.45 };
     state.wakeBanner = 0;
     state.monsters = [M(0, 252, 400, 0.7, 0.8)]; state.monsters[0].frozen = 0.9; // toll-frozen minion
-    state.loot = [loot(636, 524, 'heart')];
+    state.loot = [loot(636, 512, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 250, color: '#aee9ff', t: 0.13, dur: 0.26 };
     state.fx = [{ kind: 'dmg', x: 736, y: 262, text: '28', crit: true, anchorY: 300, t: 0.7, dur: 0.85 }];
   }
@@ -285,8 +277,6 @@ function interact() {
   say(state, 'Walk to a priced door and press E — loud rings, quiet pays');
 }
 
-// Quiet scraps buy silence: muffle the bell back one ring. The interlock
-// that makes the quiet door a real system, not a consolation prize.
 function muffle() {
   if (state.warden) return say(state, 'Too late to muffle — the Warden is awake');
   if (state.bell <= 0) return say(state, 'The bell is already silent');
@@ -368,25 +358,21 @@ function draw() {
   drawDamageNumbers(ctx, state);
   drawTelegraph(ctx, state);
   drawLootLabels(ctx, state, time);
-  // priced door tags above the darkness: the decision always pops
-  // tags sit over their doors: the priced choice where it acts
   const nextRoom = state.rooms[state.roomIndex + 1];
-  // polish15 toast lane: priced pair in one lane under the top bar,
-  // zero play-area overlap (quiet left, gated loud right)
-  if (!state.warden) drawDoorTag(ctx, 812, 142, priceLoudDoor(state.nextRelic),
+  if (!state.warden) drawDoorTag(ctx, 812, 158, priceLoudDoor(state.nextRelic),
     Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
-  drawDoorTag(ctx, 14, 142, priceQuietDoor(state.floor),
+  drawDoorTag(ctx, 14, 164, priceQuietDoor(state.floor),
     Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
-  // HUD plates above darkness, same anchors every shot
   drawMinimap(ctx, state, time);
   drawBellCounter(ctx, state);
   drawHealthPlate(ctx, state);
   drawBellDebt(ctx, state);
   drawWardenHp(ctx, state);
   drawLedger(ctx, state);
-  drawHotbar(ctx, state); // polish4: caption+scale strip cut, scene owns frame
+  drawHotbar(ctx, state);
+  drawScaleStrip(ctx); // polish18 footer: real counts under every frame
   drawAimReticle(ctx, state); // reticle in stills too: aim connecting is proof
   drawGearScreen(ctx, state);
   drawRunLedger(ctx, state);
@@ -420,21 +406,20 @@ function draw() {
   ctx.restore();
 }
 
-// Ending proof, compact: escaped past the Warden at BELL 9/9 with the run's
-// counts — the arc gentle's ending card proved, in our own numbers.
 function drawEscapeCard(ctx, state) {
   ctx.save();
-  const x = 16, y = 470, w = 300, h = 92;
+  const x = 16, y = 442, w = 352, h = 96;
+  const g = gradeRun(state);
   ctx.fillStyle = 'rgba(10,26,20,0.94)';
   ctx.strokeStyle = '#7ee08a'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#7ee08a'; ctx.font = '900 25px system-ui, sans-serif';
-  ctx.fillText('ESCAPED PAST HIM', x + 16, y + 26);
+  ctx.fillStyle = '#7ee08a'; ctx.font = '900 24px system-ui, sans-serif';
+  ctx.fillText('RUN WON · ESCAPED PAST HIM', x + 16, y + 27);
   ctx.fillStyle = '#ffffff'; ctx.font = '800 17px system-ui, sans-serif';
-  ctx.fillText('BELL 9/9 · 126 rooms · ' + state.inventory.length + ' relics', x + 16, y + 56);
+  ctx.fillText('BELL 9/9 · ' + g.cleared + '/' + TOTAL_ROOMS + ' rooms · GRADE ' + g.letter + ' ' + g.score, x + 16, y + 58);
   ctx.fillStyle = '#b8f1e8'; ctx.font = '800 15px system-ui, sans-serif';
-  ctx.fillText('the bell tolls behind you, empty', x + 16, y + 79);
+  ctx.fillText('the bell tolls behind you, empty · R descend again', x + 16, y + 82);
   ctx.restore();
 }
 

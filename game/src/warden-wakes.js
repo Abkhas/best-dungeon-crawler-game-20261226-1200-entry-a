@@ -30,13 +30,10 @@ export function updateWarden(state, dt) {
   }
 }
 
-// Silhouette behind/through the arch: dark hooded bulk, ember eyes,
-// bell-shaped crown. Before waking it looms as threat, not boss fight.
 export function drawWarden(ctx, state, time) {
   const w = state.warden || { x: 752, y: 262, r: 62, awake: false, enterT: 0 };
   const scale = w.awake ? 0.85 + w.enterT * 0.35 : 1.02;
   ctx.save();
-  // bell-glow halo: warm crown light against the cold arch shadow
   const halo = ctx.createRadialGradient(w.x, w.y - 90 * scale, 8, w.x, w.y - 90 * scale, 190 * scale);
   halo.addColorStop(0, w.awake ? 'rgba(255,190,90,0.42)' : 'rgba(255,190,90,0.26)');
   halo.addColorStop(1, 'rgba(255,190,90,0)');
@@ -44,10 +41,8 @@ export function drawWarden(ctx, state, time) {
   ctx.beginPath(); ctx.arc(w.x, w.y - 90 * scale, 190 * scale, 0, 7); ctx.fill();
   ctx.translate(w.x, w.y + Math.sin(time * 1.6) * 4);
   ctx.scale(scale, scale);
-  // shadow pool
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath(); ctx.ellipse(0, 86, 66, 16, 0, 0, 7); ctx.fill();
-  // cloak bulk
   const grad = ctx.createLinearGradient(0, -95, 0, 90);
   grad.addColorStop(0, w.awake ? '#6e3a8c' : '#4a3a7c');
   grad.addColorStop(0.55, '#34245e');
@@ -63,7 +58,6 @@ export function drawWarden(ctx, state, time) {
   ctx.quadraticCurveTo(-66, 52, -62, -10);
   ctx.quadraticCurveTo(-58, -84, 0, -98);
   ctx.fill(); ctx.stroke();
-  // bell crown
   ctx.fillStyle = w.awake ? '#ffb340' : '#6b5a33';
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
   ctx.beginPath();
@@ -72,14 +66,12 @@ export function drawWarden(ctx, state, time) {
   ctx.lineTo(36, -92); ctx.lineTo(-36, -92); ctx.lineTo(-28, -102);
   ctx.quadraticCurveTo(-26, -124, 0, -128);
   ctx.fill(); ctx.stroke();
-  // robe shading: lit left fold + magenta rim (never a dark blob)
   ctx.strokeStyle = 'rgba(255,170,240,0.85)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-56, -58); ctx.quadraticCurveTo(-64, 10, -48, 82); ctx.stroke();
   ctx.strokeStyle = 'rgba(184,241,232,0.5)'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(56, -58); ctx.quadraticCurveTo(64, 10, 48, 82); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
   ctx.beginPath(); ctx.ellipse(-24, -6, 18, 62, 0.18, 0, 7); ctx.fill();
-  // cloak folds + worn speckle: shaded cloth, not flat purple
   ctx.strokeStyle = 'rgba(10,6,24,0.6)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
   for (const fx of [-38, -16, 14, 38]) {
     ctx.beginPath(); ctx.moveTo(fx * 0.6, -30);
@@ -91,7 +83,6 @@ export function drawWarden(ctx, state, time) {
     ctx.ellipse(Math.sin(i * 41.3) * 46, -40 + (i * 53 % 118), 4.5, 2.8, 0.5, 0, 7);
     ctx.fill();
   }
-  // pale bell-mask face with horns: readable face, not a void
   ctx.strokeStyle = '#e8e2cc'; ctx.lineWidth = 9; ctx.lineCap = 'round';
   for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 26, -88);
     ctx.quadraticCurveTo(s * 58, -104, s * 62, -138); ctx.stroke(); }
@@ -102,7 +93,6 @@ export function drawWarden(ctx, state, time) {
   ctx.strokeStyle = 'rgba(70,52,40,0.75)'; ctx.lineWidth = 2.2; // mask cracks
   ctx.beginPath(); ctx.moveTo(8, -92); ctx.lineTo(3, -74); ctx.lineTo(10, -60);
   ctx.moveTo(-16, -84); ctx.lineTo(-11, -68); ctx.stroke();
-  // fanged grin carved in the mask
   ctx.strokeStyle = '#241243'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(0, -38, 17, 0.25, Math.PI - 0.25); ctx.stroke();
   ctx.fillStyle = '#ffffff';
@@ -114,7 +104,6 @@ export function drawWarden(ctx, state, time) {
     ctx.fillStyle = '#fff3cf';
     ctx.beginPath(); ctx.arc(ex, -62, 2.4, 0, 7); ctx.fill();
   }
-  // one claw raised even asleep: half-risen, about to slam
   if (!w.awake) {
     ctx.strokeStyle = '#5c3a86'; ctx.lineWidth = 19; ctx.lineCap = 'round';
     ctx.beginPath();
@@ -129,7 +118,6 @@ export function drawWarden(ctx, state, time) {
       ctx.stroke();
     }
   }
-  // long claw arms always visible (lit sleeves, pale claws)
   if (true) {
     ctx.strokeStyle = '#4a2c6e'; ctx.lineWidth = 19; ctx.lineCap = 'round';
     for (const s of [-1, 1]) {
@@ -161,9 +149,6 @@ export function drawWarden(ctx, state, time) {
   }
 }
 
-// Slam telegraph: from BELL 7/9 the Warden's next slam is already marked
-// on the floor around the hero — dashed amber ring + shrinking inner ring,
-// so the loss clock has a shape in the room, not just a number on a plate.
 export function drawSlamTelegraph(ctx, state, time) {
   if (!state.warden && state.bell < 7) return;
   const { x, y } = state.hero;
@@ -181,8 +166,6 @@ export function drawSlamTelegraph(ctx, state, time) {
   ctx.restore();
 }
 
-// Boss HP bar over the awake Warden, named, so the boss small proves a
-// boss fight with a health pool — not another room with a bigger blob.
 export function drawWardenHp(ctx, state) {
   const w = state.warden;
   if (!w || !w.awake) return;

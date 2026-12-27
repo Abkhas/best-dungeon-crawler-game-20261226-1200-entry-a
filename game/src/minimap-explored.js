@@ -1,33 +1,32 @@
-// minimap-explored.js — polish5 REAL minimap: current floor as a room-node
-// graph (14 room rectangles joined by corridors, branching layout),
-// explored lit teal, current amber, stair cyan, Warden boss magenta-eyed;
-// floor name + 9-floor spine row + scale line. Caption FLOOR x/9, n/126.
+// minimap-explored.js — REAL explored minimap: current floor as a room-node
+// graph (14 typed room nodes joined by corridors, branching layout),
+// explored lit teal, current amber, NEXT room magenta-ringed with its foe
+// count, stair cyan, Warden boss magenta-eyed; floor name, NEXT DOOR
+// contents line (foes + relic + ring price vs quiet scraps), 21-floor
+// spine. Caption FLOOR x/21, n/294.
 import { roundRect } from './bell-counter.js';
 import { FLOORS, ROOMS_PER_FLOOR, TOTAL_ROOMS, FLOOR_NAMES } from './floor-rooms.js';
 import { RELIC_COUNT } from './relic-table.js';
 
-// branching room layout per floor: [col,row] for 14 rooms, corridors = path
 const LAYOUT = [[0,1],[1,1],[2,1],[2,0],[3,0],[4,0],[4,1],[5,1],[5,2],[6,2],[7,2],[7,1],[8,1],[8,0]];
 
 export function drawMinimap(ctx, state, time) {
-  const x = 12, y = 10, w = 262, h = 124;
+  const x = 12, y = 10, w = 318, h = 146;
   const cleared = (state.floor - 1) * ROOMS_PER_FLOOR + state.explored.size;
   ctx.save();
-  // polish15 unified palette: same indigo plate + amber frame as BELL/HP/hotbar
   const pg = ctx.createLinearGradient(x, y, x + w, y + h);
   pg.addColorStop(0, 'rgba(10,16,36,0.97)'); pg.addColorStop(1, 'rgba(16,24,52,0.97)');
   ctx.fillStyle = pg; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff'; ctx.font = '900 16px system-ui, sans-serif';
-  ctx.fillText('FLOOR ' + state.floor + '/' + FLOORS + ' · ' + cleared + '/' + TOTAL_ROOMS + ' ROOMS', x + 12, y + 18);
-  ctx.fillStyle = '#ffdf9e'; ctx.font = '800 12px system-ui, sans-serif';
-  ctx.fillText(FLOOR_NAMES[state.floor - 1], x + 12, y + 38);
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 19px system-ui, sans-serif';
+  ctx.fillText('FLOOR ' + state.floor + '/' + FLOORS + ' · ' + cleared + '/' + TOTAL_ROOMS + ' ROOMS', x + 12, y + 19);
+  ctx.fillStyle = '#ffdf9e'; ctx.font = '900 13px system-ui, sans-serif';
+  ctx.fillText(FLOOR_NAMES[state.floor - 1], x + 12, y + 40);
   ctx.fillStyle = '#b8f1e8'; ctx.textAlign = 'right';
   ctx.fillText(RELIC_COUNT + ' RELICS', x + w - 12, y + 38);
   ctx.textAlign = 'left';
-  // room graph of the CURRENT floor
-  const gx = x + 12, gy = y + 46, cw = 27, ch = 19, rw = 21, rh = 14;
+  const gx = x + 14, gy = y + 48, cw = 33, ch = 19, rw = 26, rh = 15;
   const pos = i => [gx + LAYOUT[i][0] * cw, gy + LAYOUT[i][1] * ch];
   for (let i = 0; i < ROOMS_PER_FLOOR - 1; i++) {
     const [ax, ay] = pos(i), [bx, by] = pos(i + 1);
@@ -42,36 +41,44 @@ export function drawMinimap(ctx, state, time) {
   for (let i = 0; i < ROOMS_PER_FLOOR; i++) {
     const [rx, ry] = pos(i);
     const lit = state.explored.has(i), current = i === state.roomIndex;
+    const next = i === state.roomIndex + 1;
     const boss = state.floor === FLOORS && i === ROOMS_PER_FLOOR - 1;
     const stair = i === ROOMS_PER_FLOOR - 1 && state.floor < FLOORS;
-    ctx.fillStyle = current ? '#ffb340' : boss ? '#4a1038' : lit ? '#2e8a72' : '#2a3658';
-    ctx.strokeStyle = current ? '#fff3cf' : boss ? '#e34fd0' : stair ? '#39d5f2' : 'rgba(150,170,210,0.55)';
-    ctx.lineWidth = current || boss || stair ? 2.6 : 1.6;
+    ctx.fillStyle = current ? '#ffb340' : boss ? '#4a1038' : lit ? '#2e8a72' : next ? '#4a2a5e' : '#2a3658';
+    ctx.strokeStyle = current ? '#fff3cf' : boss || next ? '#e34fd0' : stair ? '#39d5f2' : 'rgba(150,170,210,0.55)';
+    ctx.lineWidth = current || boss || stair || next ? 2.6 : 1.6;
     roundRect(ctx, rx, ry, rw, rh, 3); ctx.fill(); ctx.stroke();
     if (current) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rx + rw / 2, ry + rh / 2, 3.4 + Math.sin(time * 6), 0, 7); ctx.fill(); }
+    if (next && !boss) { ctx.fillStyle = '#ffb3f2'; ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(String(state.rooms[i].monsterCount), rx + rw / 2, ry + rh / 2 + 1); ctx.textAlign = 'left'; }
     if (stair) { ctx.fillStyle = '#b8f1e8'; ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('▼', rx + rw / 2, ry + rh / 2 + 1); ctx.textAlign = 'left'; }
     if (boss) { ctx.fillStyle = '#ffb340'; ctx.beginPath();
       ctx.arc(rx + rw / 2 - 3.4, ry + rh / 2, 2.2, 0, 7); ctx.arc(rx + rw / 2 + 3.4, ry + rh / 2, 2.2, 0, 7); ctx.fill(); }
   }
-  // 9-floor spine: one segment per floor, filled = descended past
-  const sy = y + h - 16, sw = (w - 24 - (FLOORS - 1) * 4) / FLOORS;
+  const nextRoom = state.rooms[state.roomIndex + 1];
+  ctx.textAlign = 'left'; ctx.font = '900 12.5px system-ui, sans-serif';
+  ctx.fillStyle = '#ffb3f2';
+  ctx.fillText(nextRoom
+    ? 'NEXT: ' + nextRoom.monsterCount + ' FOES · ' + state.nextRelic.name + ' +1 RING / +' +
+      (3 + state.floor) + ' SCRAPS'
+    : 'STAIR EAST — descend to ' + (FLOOR_NAMES[state.floor] || 'ESCAPE'),
+    x + 12, y + h - 30);
+  const sy = y + h - 11, sw = (w - 24 - (FLOORS - 1) * 2) / FLOORS;
   for (let f = 1; f <= FLOORS; f++) {
-    const sx = x + 12 + (f - 1) * (sw + 4);
+    const sx = x + 12 + (f - 1) * (sw + 2);
     ctx.fillStyle = f < state.floor ? '#2e8a72' : f === state.floor ? '#ffb340' : f === FLOORS ? '#4a1038' : '#2a3658';
-    ctx.strokeStyle = f === FLOORS ? '#e34fd0' : 'rgba(150,170,210,0.5)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = f === FLOORS ? '#e34fd0' : 'rgba(150,170,210,0.5)'; ctx.lineWidth = 1.2;
     roundRect(ctx, sx, sy - 6, sw, 12, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = f === state.floor ? '#3a2403' : '#cfe0f5';
-    ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(String(f), sx + sw / 2, sy + 0.5); ctx.textAlign = 'left';
+    if (f === state.floor || f === FLOORS || f === 1) {
+      ctx.fillStyle = f === state.floor ? '#3a2403' : '#cfe0f5';
+      ctx.font = '900 9px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(String(f), sx + sw / 2, sy + 0.5); ctx.textAlign = 'left';
+    }
   }
   ctx.restore();
 }
 
-// FLOOR MAP (key V): the room-to-room loop as a place, not a claim —
-// every room of the floor as a lit iso plate joined by corridors,
-// explored warm, fog dark, hero in the current room, next room's foes
-// and relic previewed, stair/boss marked, bell-debt waiting below.
 export function drawFloorMap(ctx, state, time) {
   if (!state.mapOpen) return;
   const B = state.rooms[state.roomIndex].biome;
@@ -87,7 +94,6 @@ export function drawFloorMap(ctx, state, time) {
   const cw = 100, ch = 118, rw = 86, rh = 78;
   const ox = 512 - (8 * cw + rw) / 2, oy = 150;
   const pos = i => [ox + LAYOUT[i][0] * cw, oy + LAYOUT[i][1] * ch];
-  // corridors under plates
   for (let i = 0; i < ROOMS_PER_FLOOR - 1; i++) {
     const [ax, ay] = pos(i), [bx, by] = pos(i + 1);
     const lit = state.explored.has(i);
@@ -105,7 +111,6 @@ export function drawFloorMap(ctx, state, time) {
     const next = i === state.roomIndex + 1;
     const boss = state.floor === FLOORS && i === ROOMS_PER_FLOOR - 1;
     const stair = i === ROOMS_PER_FLOOR - 1 && state.floor < FLOORS;
-    // plate shadow + iso floor
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     roundRect(ctx, rx + 5, ry + 8, rw, rh, 8); ctx.fill();
     const g = ctx.createLinearGradient(rx, ry, rx + rw, ry + rh);
@@ -116,7 +121,6 @@ export function drawFloorMap(ctx, state, time) {
     ctx.fillStyle = g;
     roundRect(ctx, rx, ry, rw, rh, 8); ctx.fill();
     ctx.save(); roundRect(ctx, rx, ry, rw, rh, 8); ctx.clip();
-    // mini iso tile diamonds inside the plate
     ctx.strokeStyle = lit || current || next ? 'rgba(20,10,6,0.55)' : 'rgba(255,255,255,0.07)';
     ctx.lineWidth = 1.6;
     for (let ty = 0; ty < 4; ty++) for (let tx = 0; tx < 4; tx++) {
@@ -134,7 +138,6 @@ export function drawFloorMap(ctx, state, time) {
       stair ? '#7ef0e0' : lit ? 'rgba(255,223,158,0.65)' : 'rgba(255,255,255,0.16)';
     ctx.lineWidth = current || next ? 3.5 : 2;
     roundRect(ctx, rx, ry, rw, rh, 8); ctx.stroke();
-    // north wall lip
     ctx.fillStyle = lit || current || next ? B.wall : '#23232c';
     roundRect(ctx, rx, ry, rw, 13, 6); ctx.fill();
     ctx.fillStyle = 'rgba(255,228,198,0.35)'; ctx.fillRect(rx + 3, ry + 2, rw - 6, 3);
@@ -184,7 +187,6 @@ export function drawFloorMap(ctx, state, time) {
       ctx.fillText('THE WARDEN', rx + rw / 2, ry + rh - 9);
     }
   }
-  // decision line: the priced choice, previewed
   const nextRoom = state.rooms[state.roomIndex + 1];
   ctx.fillStyle = 'rgba(8,10,24,0.92)';
   ctx.strokeStyle = 'rgba(255,179,64,0.8)'; ctx.lineWidth = 2.5;
@@ -196,7 +198,7 @@ export function drawFloorMap(ctx, state, time) {
   ctx.fillStyle = '#b8f1e8'; ctx.font = '800 17px system-ui, sans-serif';
   const debt = state.bellDebt || 0;
   ctx.fillText('quiet door +' + (3 + state.floor) + ' scraps, no ring' +
-    (debt > 0 ? ' · BELL-DEBT: ' + debt + ' waiting below, ambush floor ' + Math.min(9, state.floor + 1) : '') +
+    (debt > 0 ? ' · DEBT ' + debt + ' AMBUSH WAITING ON F' + Math.min(FLOORS, state.floor + 1) + ' (+30% HP)' : '') +
     ' · V closes map', 512, 586);
   ctx.restore();
 }

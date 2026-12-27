@@ -19,10 +19,6 @@ export function drawRoom(ctx, state, time) {
   const B = room.biome;
   const rnd = seededRandom(room.rubbleSeed);
   ctx.fillStyle = B.wallDark; ctx.fillRect(0, 0, 1024, 640);
-  // ---- isometric diamond floor: textured stone, baked torchlight ----
-  // polish7 re-skin: smaller tiles, per-tile blotch/speckle/bevel/inset,
-  // warm pools baked per tile from braziers+bell+lantern, cool shadow
-  // where no torch reaches — the flat-vector fill is gone.
   const TW = 104, TH = 52;
   const lights = [[104, 250, 330, 1.0], [884, 230, 330, 1.0], [512, 320, 430, 0.85],
                   [state.hero.x, state.hero.y, 330, 0.9]];
@@ -37,20 +33,17 @@ export function drawRoom(ctx, state, time) {
     g.addColorStop(0, shade(base, 34)); g.addColorStop(0.5, shade(base, 10)); g.addColorStop(1, shade(base, -18));
     ctx.fillStyle = g; dia(); ctx.fill();
     ctx.save(); dia(); ctx.clip();
-    // painterly blotches: large soft value patches, not flat fill
     for (let i = 0; i < 4; i++) {
       const px = cx + (rnd() - 0.5) * TW * 0.8, py = cy + (rnd() - 0.5) * TH * 0.8;
       ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,244,214,' + (0.04 + rnd() * 0.07) + ')'
                                   : 'rgba(90,70,50,' + (0.03 + rnd() * 0.06) + ')';
       ctx.beginPath(); ctx.ellipse(px, py, 14 + rnd() * 26, 6 + rnd() * 11, rnd() * 0.8 - 0.4, 0, 7); ctx.fill();
     }
-    // speckle grain
     for (let i = 0; i < 16; i++) {
       const px = cx + (rnd() - 0.5) * TW * 0.9, py = cy + (rnd() - 0.5) * TH * 0.85;
       ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,240,210,0.16)' : 'rgba(110,88,62,0.14)';
       ctx.beginPath(); ctx.ellipse(px, py, 1.2 + rnd() * 3.2, 0.9 + rnd() * 1.8, 0, 0, 7); ctx.fill();
     }
-    // baked light: warm pool vs cool shadow, per tile
     let warm = 0;
     for (const [lx, ly, lr, la] of lights) {
       const d = Math.hypot(cx - lx, (cy - ly) * 1.7);
@@ -58,17 +51,13 @@ export function drawRoom(ctx, state, time) {
     }
     warm = Math.min(1.15, warm);
     if (warm > 0.03) { ctx.fillStyle = 'rgba(255,176,92,' + (warm * 0.30) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
-    // polish9: unlit tiles fall to cool frost-cyan shade, never near-black —
-    // the floor stays a readable light surface, foes carry the saturation.
     if (warm < 0.8) { ctx.fillStyle = 'rgba(70,130,150,' + ((0.8 - warm) * 0.18) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
     ctx.restore();
-    // grout + bevel: lit NW edges, shadowed SE edges (tile has thickness)
     ctx.strokeStyle = 'rgba(96,78,58,0.85)'; ctx.lineWidth = 2.6; dia(); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,228,196,0.38)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx - TW / 2 + 3, cy); ctx.lineTo(cx, cy - TH / 2 + 2); ctx.lineTo(cx + TW / 2 - 3, cy); ctx.stroke();
     ctx.strokeStyle = 'rgba(10,5,4,0.55)';
     ctx.beginPath(); ctx.moveTo(cx - TW / 2 + 3, cy); ctx.lineTo(cx, cy + TH / 2 - 2); ctx.lineTo(cx + TW / 2 - 3, cy); ctx.stroke();
-    // inset diamond pattern on many tiles (glazed/stamped stone)
     if (v > 0.55) {
       ctx.strokeStyle = 'rgba(110,88,62,0.35)'; ctx.lineWidth = 2;
       ctx.beginPath();
@@ -91,13 +80,10 @@ export function drawRoom(ctx, state, time) {
       ctx.moveTo(cx - 3, cy + 3); ctx.lineTo(cx + 5, cy + 13); ctx.stroke();
     }
   }
-  // warm/cool floor washes so floor is lit, not flat
   const wash = ctx.createRadialGradient(512, 400, 60, 512, 400, 620);
   wash.addColorStop(0, 'rgba(255,180,90,0.12)'); wash.addColorStop(0.6, 'rgba(120,220,230,0.05)');
   wash.addColorStop(1, 'rgba(20,40,70,0.20)');
   ctx.fillStyle = wash; ctx.fillRect(0, 96, 1024, 544);
-  // TOLL CRACKS: every ring cracks the floor wider from under the bell —
-  // the second mechanic axis, shown in-world, not as a label.
   ctx.save(); ctx.translate(512, 468);
   ctx.strokeStyle = 'rgba(20,10,6,0.85)'; ctx.lineCap = 'round';
   const crackRnd = seededRandom(4242);
@@ -116,11 +102,24 @@ export function drawRoom(ctx, state, time) {
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(px, py); ctx.stroke();
     ctx.strokeStyle = 'rgba(20,10,6,0.85)';
   }
-  // one toll ring only, ember-lit in proportion to rings rung
   ctx.strokeStyle = 'rgba(255,179,64,' + (0.25 + state.bell * 0.06) + ')'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.ellipse(0, 0, 120 + state.bell * 9, 34 + state.bell * 2.6, 0, 0, 7); ctx.stroke();
   ctx.restore();
-  // bell light cone + pool
+  ctx.save(); ctx.translate(512, 468);
+  for (let i = 0; i < 5; i++) {
+    ctx.strokeStyle = 'rgba(154,102,32,' + (0.55 - i * 0.07) + ')';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 128 + i * 26, 38 + i * 8, 0, 0, 7); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,179,64,0.75)'; ctx.lineWidth = 4; ctx.setLineDash([16, 11]);
+  ctx.beginPath(); ctx.ellipse(0, 0, 292 + state.bell * 7, 90 + state.bell * 2.2, 0, 0, 7); ctx.stroke();
+  ctx.setLineDash([]);
+  for (let i = 0; i < 9; i++) { // bell glyphs riding the ghost ring, lit = rung
+    const a = i / 9 * Math.PI * 2 + 0.35;
+    drawBellIcon(ctx, Math.cos(a) * (292 + state.bell * 7), Math.sin(a) * (90 + state.bell * 2.2),
+      0.62, i < state.bell ? '#ffb340' : 'rgba(120,90,50,0.55)');
+  }
+  ctx.restore();
   const cone = ctx.createLinearGradient(0, 190, 0, 480);
   cone.addColorStop(0, 'rgba(255,200,110,0.22)'); cone.addColorStop(1, 'rgba(255,200,110,0)');
   ctx.fillStyle = cone;
@@ -128,6 +127,7 @@ export function drawRoom(ctx, state, time) {
   ctx.closePath(); ctx.fill();
 
   drawWalls(ctx, time, B);
+  drawChoirBanners(ctx, state, time, B);
   drawArch(ctx, state);
   drawStatues(ctx, state, time);
   drawBellProp(ctx, state, time);
@@ -139,9 +139,6 @@ export function drawRoom(ctx, state, time) {
   drawCastShadows(ctx, state);
 }
 
-// polish8 rendering class: long directional cast shadows thrown SE from
-// pillars, statues, braziers and the raised north wall — depth is cast
-// across the floor, not outlined on it. One light direction (NW torches).
 function drawCastShadows(ctx, state) {
   ctx.save();
   ctx.fillStyle = 'rgba(40,52,90,0.16)';
@@ -152,7 +149,6 @@ function drawCastShadows(ctx, state) {
   streak(312, 150, 58, 230); streak(644, 150, 58, 230);      // pillars
   streak(372, 382, 74, 190); streak(636, 382, 74, 190);      // statues
   streak(104, 282, 44, 150); streak(884, 262, 44, 150);      // braziers
-  // raised-wall base shadow: the north wall stands proud of the floor
   const base = ctx.createLinearGradient(0, 138, 0, 238);
   base.addColorStop(0, 'rgba(16,26,52,0.20)'); base.addColorStop(1, 'rgba(2,2,8,0)');
   ctx.fillStyle = base; ctx.fillRect(60, 138, 904, 100);
@@ -161,7 +157,6 @@ function drawCastShadows(ctx, state) {
 }
 
 function drawWalls(ctx, time, B) {
-  // north wall: brick courses, gradient shade, ledge with thickness
   const grad = ctx.createLinearGradient(0, 0, 0, 150);
   grad.addColorStop(0, B.wall); grad.addColorStop(0.7, shade(B.wall, -22)); grad.addColorStop(1, B.wallDark);
   ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 132);
@@ -191,7 +186,6 @@ function drawWalls(ctx, time, B) {
       ctx.strokeStyle = 'rgba(10,6,5,0.85)'; ctx.lineWidth = 2.5; ctx.strokeRect(x + 3, y + 3, 86, 28);
     }
   }
-  // torch glow pools ON the wall (warm) + cool falloff at the ends
   for (const [gx, gy] of [[104, 200], [884, 182], [512, 150]]) {
     const gg = ctx.createRadialGradient(gx, gy, 8, gx, gy, 260);
     gg.addColorStop(0, 'rgba(255,178,96,0.34)'); gg.addColorStop(1, 'rgba(255,178,96,0)');
@@ -202,13 +196,10 @@ function drawWalls(ctx, time, B) {
     eg.addColorStop(0, 'rgba(16,24,52,0.5)'); eg.addColorStop(1, 'rgba(16,24,52,0)');
     ctx.fillStyle = eg; ctx.fillRect(0, 0, 1024, 170);
   }
-  // ledge / cornice with lit top face + shadow under
   ctx.fillStyle = shade(B.wall, 18); ctx.fillRect(0, 126, 1024, 12);
   ctx.fillStyle = 'rgba(255,205,110,0.65)'; ctx.fillRect(0, 126, 1024, 3);
   ctx.fillStyle = 'rgba(4,7,18,0.55)'; ctx.fillRect(0, 138, 1024, 16);
-  // extruded pillars (front + side face + capital) flanking the room
   for (const px of [286, 618]) drawPillar(ctx, px, 0, 150, B);
-  // perspective side walls
   for (const s of [0, 1]) {
     ctx.save();
     const x0 = s ? 1024 : 0, x1 = s ? 958 : 66;
@@ -242,10 +233,28 @@ function drawPillar(ctx, x, y, h, B) {
   ctx.restore();
 }
 
+function drawChoirBanners(ctx, state, time, B) {
+  for (const bx of [330, 650]) {
+    ctx.save();
+    const sway = Math.sin(time * 1.1 + bx) * 3;
+    ctx.fillStyle = B.banner; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bx, 138); ctx.lineTo(bx + 46, 138);
+    ctx.lineTo(bx + 46 + sway, 246); ctx.lineTo(bx + 23 + sway, 228);
+    ctx.lineTo(bx + sway, 246); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,179,64,0.85)'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(bx + 5, 144, 36, 86);
+    drawBellIcon(ctx, bx + 23 + sway * 0.5, 178, 1.05, '#ffb340');
+    ctx.fillStyle = '#ffdf9e'; ctx.font = '900 13px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(state.bell + '/9', bx + 23 + sway * 0.6, 212);
+    ctx.restore();
+  }
+}
+
 function drawArch(ctx, state) {
   const { x, y, w, h } = ARCH;
   ctx.save();
-  // lit interior (violet depth, not a black hole) with receding rings
   const inner = ctx.createRadialGradient(x + w / 2, y + 120, 10, x + w / 2, y + 130, 190);
   inner.addColorStop(0, '#5c2f74'); inner.addColorStop(0.55, '#331c4e'); inner.addColorStop(1, '#160e2c');
   ctx.fillStyle = inner;
@@ -259,7 +268,6 @@ function drawArch(ctx, state) {
     ctx.quadraticCurveTo(x + w / 2, y - 40 + inset, x + w - inset, y + 80);
     ctx.lineTo(x + w - inset, y + h); ctx.stroke();
   }
-  // stone frame with thickness: outer dark, mid stone, lit inner edge
   const frame = (off, style, lw) => {
     ctx.strokeStyle = style; ctx.lineWidth = lw; ctx.beginPath();
     ctx.moveTo(x - off, y + h); ctx.lineTo(x - off, y + 74);
@@ -267,15 +275,12 @@ function drawArch(ctx, state) {
     ctx.lineTo(x + w + off, y + h); ctx.stroke();
   };
   frame(14, '#241612', 26); frame(6, '#8a6248', 18); frame(-4, 'rgba(255,205,110,0.8)', 4);
-  // keystone
   ctx.fillStyle = '#b98a64'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(x + w / 2 - 16, y - 34); ctx.lineTo(x + w / 2 + 16, y - 34);
   ctx.lineTo(x + w / 2 + 11, y + 2); ctx.lineTo(x + w / 2 - 11, y + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // light spill from arch onto floor
   const spill = ctx.createRadialGradient(x + w / 2, y + h, 8, x + w / 2, y + h, 180);
   spill.addColorStop(0, 'rgba(227,79,208,0.28)'); spill.addColorStop(1, 'rgba(227,79,208,0)');
   ctx.fillStyle = spill; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h + 26, 170, 52, 0, 0, 7); ctx.fill();
-  // bars until waking, with highlights
   if (!state.warden) {
     for (let i = 1; i < 5; i++) {
       const bx = x + i * w / 5;
@@ -322,7 +327,6 @@ function drawBellProp(ctx, state, time) {
 }
 
 function archedDoor(ctx, d, frame, glow) {
-  // stone surround with thickness + step + floor light spill
   ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, d.y + d.h + 8, d.w * 0.72, 14, 0, 0, 7); ctx.fill();
   const spill = ctx.createRadialGradient(d.x + d.w / 2, d.y + d.h, 6, d.x + d.w / 2, d.y + d.h, 150);
   spill.addColorStop(0, glow); spill.addColorStop(1, 'rgba(0,0,0,0)');
@@ -348,7 +352,6 @@ function drawDoors(ctx, state, time) {
   ctx.moveTo(d.x, d.y + d.h); ctx.lineTo(d.x, d.y + 52);
   ctx.quadraticCurveTo(d.x + d.w / 2, d.y - 30, d.x + d.w, d.y + 52);
   ctx.lineTo(d.x + d.w, d.y + d.h); ctx.closePath(); ctx.fill();
-  // glowing relic on pedestal beyond, haloed
   const halo = ctx.createRadialGradient(d.x + 52, d.y + 78, 4, d.x + 52, d.y + 78, 74);
   halo.addColorStop(0, 'rgba(255,150,240,0.75)'); halo.addColorStop(1, 'rgba(255,150,240,0)');
   ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(d.x + 52, d.y + 78, 74, 0, 7); ctx.fill();
@@ -373,7 +376,6 @@ function drawDoors(ctx, state, time) {
   ctx.moveTo(q.x, q.y + q.h); ctx.lineTo(q.x, q.y + 46);
   ctx.quadraticCurveTo(q.x + q.w / 2, q.y - 26, q.x + q.w, q.y + 46);
   ctx.lineTo(q.x + q.w, q.y + q.h); ctx.closePath(); ctx.fill();
-  // scrap heap glinting in the quiet nook
   for (const [gx, gy, gr] of [[30, 108, 16], [58, 118, 13], [44, 90, 11], [72, 100, 9]]) {
     ctx.fillStyle = '#ffd94d'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(q.x + gx, q.y + gy, gr, 0, 7); ctx.fill(); ctx.stroke();
@@ -401,7 +403,6 @@ function drawStair(ctx, state, time) {
 }
 
 function drawProps(ctx, time) {
-  // Edge set-dressing only: barrel SE, broken column W. Combat space empty.
   const shadow = (x, y, rx) => { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.28, 0, 0, 7); ctx.fill(); };
   ctx.save();
   shadow(884, 560, 40);
@@ -427,12 +428,10 @@ function drawProps(ctx, time) {
 function drawBraziers(ctx, time) {
   for (const [x, y] of [[104, 226], [884, 206]]) {
     ctx.save();
-    // floor light pool first
     const pool = ctx.createRadialGradient(x, y + 44, 6, x, y + 44, 130);
     pool.addColorStop(0, 'rgba(255,170,80,0.38)'); pool.addColorStop(1, 'rgba(255,170,80,0)');
     ctx.fillStyle = pool; ctx.beginPath(); ctx.ellipse(x, y + 48, 130, 46, 0, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x, y + 52, 34, 10, 0, 0, 7); ctx.fill();
-    // tripod bowl
     ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 7; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x - 20, y + 52); ctx.lineTo(x - 8, y + 22);
     ctx.moveTo(x + 20, y + 52); ctx.lineTo(x + 8, y + 22); ctx.moveTo(x, y + 54); ctx.lineTo(x, y + 24); ctx.stroke();
@@ -440,7 +439,6 @@ function drawBraziers(ctx, time) {
     ctx.beginPath(); ctx.moveTo(x - 34, y + 6); ctx.quadraticCurveTo(x, y + 34, x + 34, y + 6);
     ctx.quadraticCurveTo(x, y - 6, x - 34, y + 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffb340'; ctx.beginPath(); ctx.ellipse(x, y + 4, 30, 8, 0, 0, 7); ctx.fill();
-    // layered flame
     const flick = Math.sin(time * 11 + x) * 4;
     for (const [w, h, col] of [[19, 50, 'rgba(255,122,40,0.85)'], [12, 38, 'rgba(255,170,60,0.95)'], [6, 24, '#fff3cf']]) {
       ctx.fillStyle = col; ctx.beginPath();
@@ -449,7 +447,6 @@ function drawBraziers(ctx, time) {
       ctx.quadraticCurveTo(x + w * 0.7, y - h * 0.6, x + w, y + 2);
       ctx.quadraticCurveTo(x, y + 10, x - w, y + 2); ctx.fill();
     }
-    // embers
     ctx.fillStyle = 'rgba(255,205,110,0.9)';
     for (let i = 0; i < 5; i++) {
       const ey = y - 30 - ((time * 26 + i * 17 + x) % 44);
@@ -460,8 +457,6 @@ function drawBraziers(ctx, time) {
 }
 
 
-// Hooded stone statues flanking the arch: their ember eyes light one by
-// one as the bell tolls — the room itself shows the Warden waking.
 function drawStatues(ctx, state, time) {
   for (const sx of [372, 636]) {
     ctx.save(); ctx.translate(sx, 310); ctx.scale(0.92, 0.92);
@@ -478,7 +473,6 @@ function drawStatues(ctx, state, time) {
     ctx.quadraticCurveTo(-38, 40, -36, -6);
     ctx.quadraticCurveTo(-34, -70, 0, -78);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    // shoulders + stone hands on knees: a seated figure, not a ghost
     ctx.fillStyle = 'rgba(20,13,9,0.35)';
     ctx.beginPath(); ctx.ellipse(-24, -22, 13, 20, 0.4, 0, 7); ctx.ellipse(24, -22, 13, 20, -0.4, 0, 7); ctx.fill();
     ctx.fillStyle = '#6e5844'; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 3;
@@ -487,12 +481,10 @@ function drawStatues(ctx, state, time) {
       ctx.fillStyle = i % 2 ? 'rgba(255,236,205,0.14)' : 'rgba(10,6,4,0.25)';
       ctx.beginPath(); ctx.ellipse(Math.sin(i * 47.9) * 26, -52 + (i * 37 % 104), 3.6, 2.2, 0.4, 0, 7); ctx.fill();
     }
-    // robe folds + torch rim
     ctx.strokeStyle = 'rgba(20,10,6,0.55)'; ctx.lineWidth = 3;
     for (const fx of [-16, 0, 16]) { ctx.beginPath(); ctx.moveTo(fx, -6); ctx.quadraticCurveTo(fx * 1.3, 30, fx * 1.5, 62); ctx.stroke(); }
     ctx.strokeStyle = 'rgba(255,190,110,0.75)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-32, -46); ctx.quadraticCurveTo(-38, 6, -27, 56); ctx.stroke();
-    // hood void + eyes lit by rings rung (both statues together = bell/9)
     ctx.fillStyle = '#1c110c';
     ctx.beginPath(); ctx.ellipse(0, -46, 19, 23, 0, 0, 7); ctx.fill();
     const lit = state.bell / 9;
@@ -500,7 +492,6 @@ function drawStatues(ctx, state, time) {
       ctx.fillStyle = 'rgba(255,120,40,' + (0.12 + lit * 0.88) + ')';
       ctx.beginPath(); ctx.arc(ex, -48, 3.6 + lit * 3 + Math.sin(time * 3 + sx) * 0.4, 0, 7); ctx.fill();
     }
-    // plinth
     ctx.fillStyle = '#4a3428'; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 3;
     ctx.fillRect(-34, 64, 68, 13); ctx.strokeRect(-34, 64, 68, 13);
     ctx.fillStyle = 'rgba(255,224,190,0.35)'; ctx.fillRect(-34, 64, 68, 4);
@@ -509,9 +500,6 @@ function drawStatues(ctx, state, time) {
 }
 
 function shade(hex, amt) {
-  // polish9 fix: shade() is fed its own rgb() output for tile gradients;
-  // parsing that as hex gave NaN -> near-black tiles (the flat brown floor
-  // every gate verdict named). Parse both forms.
   const c = v => Math.max(0, Math.min(255, Math.round(v + amt)));
   if (hex.startsWith('rgb')) {
     const [r, g, b] = hex.match(/\d+/g).map(Number);
@@ -521,7 +509,6 @@ function shade(hex, amt) {
   return 'rgb(' + c(n >> 16 & 255) + ',' + c(n >> 8 & 255) + ',' + c(n & 255) + ')';
 }
 
-// Torchlight warmth + vignette only — polish4 scene is lit, not murked.
 export function drawDarkness(ctx, state, time) {
   const room = state.rooms[state.roomIndex];
   const lightR = room.torchRadius + state.inventory.reduce((s, r) => s + (r.light || 0), 0);
@@ -536,7 +523,6 @@ export function drawDarkness(ctx, state, time) {
   const vig = ctx.createRadialGradient(512, 320, 340, 512, 320, 760);
   vig.addColorStop(0, 'rgba(10,20,44,0)'); vig.addColorStop(0.62, 'rgba(10,20,44,0.05)'); vig.addColorStop(1, 'rgba(8,16,38,0.20)'); // gentle vignette
   ctx.fillStyle = vig; ctx.fillRect(0, 0, 1024, 640);
-  // directional torch pools (braziers + bell) cut the dark; corners stay dead
   ctx.globalCompositeOperation = 'lighter';
   for (const [lx, ly, lr, la] of [[104, 250, 200, 0.42], [884, 230, 200, 0.42], [512, 300, 260, 0.20]] /* 2-3 warm pools only */) {
     const pool = ctx.createRadialGradient(lx, ly, 8, lx, ly, lr);
@@ -552,8 +538,6 @@ export function drawDarkness(ctx, state, time) {
   ctx.restore();
 }
 
-// polish6 biome set-dressing at the room edges (combat space stays clear):
-// crypt tombstones+urns, flooded water+reeds, ember lava, moss/bone/moth.
 function drawBiomeProps(ctx, state, time, B) {
   ctx.save();
   const shadow = (x, y, rx) => { ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x + 10, y, rx, rx * 0.26, 0, 0, 7); ctx.fill(); };

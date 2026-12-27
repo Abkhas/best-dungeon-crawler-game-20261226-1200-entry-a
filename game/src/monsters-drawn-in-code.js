@@ -24,7 +24,6 @@ export function drawMonsters(ctx, state, time) {
       ctx.fillStyle = 'rgba(174,233,255,0.20)';
       ctx.beginPath(); ctx.ellipse(0, m.kind.r * 0.95, m.kind.r * 1.5, m.kind.r * 0.42, 0, 0, 7); ctx.fill();
     }
-    // painterly body: radial gradient, torchlit crown to shaded skirt
     let body = m.kind.color;
     if (m.flash > 0.35) body = '#ffffff';
     else {
@@ -36,7 +35,6 @@ export function drawMonsters(ctx, state, time) {
     }
     ({ swarm: drawSwarm, caster: drawCaster, brute: drawBrute,
        lunger: drawLunger, stalker: drawStalker })[m.kind.id](ctx, m, body, time);
-    // hide/scale texture: speckle clipped loosely to the body disc
     for (let i = 0; i < 18; i++) {
       const a2 = i * 2.399, rr2 = m.kind.r * (0.25 + (i * 37 % 60) / 100);
       ctx.fillStyle = i % 2 ? 'rgba(255,240,215,0.13)' : 'rgba(8,6,14,0.20)';
@@ -44,7 +42,6 @@ export function drawMonsters(ctx, state, time) {
       ctx.ellipse(Math.cos(a2) * rr2, -4 + Math.sin(a2) * rr2 * 0.92, 4.2, 2.6, a2, 0, 7);
       ctx.fill();
     }
-    // warm torch rim on the lit side + soft crown highlight
     ctx.strokeStyle = 'rgba(255,214,150,0.98)'; ctx.lineWidth = 5.5; // polish8 rim light ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(0, -4, m.kind.r * 0.94, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke();
     ctx.fillStyle = 'rgba(255,240,215,0.34)';
@@ -149,14 +146,12 @@ function drawCaster(ctx, m, body, time) {      // tall hooded cantor + staff
 function drawBrute(ctx, m, body, time) {       // wide sump brute, huge fists
   ctx.fillStyle = body; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.ellipse(0, 2, 54, 50, 0, 0, 7); ctx.fill(); ctx.stroke();
-  // stone horns + shoulder pads: brute reads armoured, not a blob
   ctx.fillStyle = '#e8e2cc'; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 3.5;
   for (const s of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(s * 30, -42); ctx.quadraticCurveTo(s * 58, -58, s * 62, -84);
     ctx.quadraticCurveTo(s * 44, -66, s * 40, -44); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
-  // cracked rock plates over the shoulders/back
   ctx.strokeStyle = 'rgba(10,16,28,0.55)'; ctx.lineWidth = 3.5;
   for (const [px, py, pr] of [[-30, -18, 17], [28, -22, 15], [-8, -34, 14], [36, 8, 13], [-38, 10, 13]]) {
     ctx.beginPath(); ctx.arc(px, py, pr, Math.PI * 0.9, Math.PI * 2.05); ctx.stroke();
@@ -222,7 +217,6 @@ function drawStalker(ctx, m, body, time) {     // hooded umbra, crescent blade
   ctx.fillStyle = '#16404f';
   ctx.beginPath(); ctx.ellipse(0, -28, 20, 23, 0, 0, 7); ctx.fill();
   eyes(ctx, 9, -30, 6, '#b8f1e8');
-  // crescent blade
   ctx.strokeStyle = '#dff7ef'; ctx.lineWidth = 7; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(44, 6, 26, -1.2, 1.5); ctx.stroke();
   ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
