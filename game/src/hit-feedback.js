@@ -186,14 +186,25 @@ export function drawTelegraph(ctx, state) {
   ctx.fillText(secs.toFixed(1), m.x, m.y - m.kind.r - 33);
   const charge = state.tollCharge || 0; // live stack: pips + next-swing value
   const pips = '\u25cf'.repeat(charge) + '\u25cb'.repeat(3 - charge);
-  const label = verb + ' -' + m.kind.dmg + ' · SHIFT dodge +1 TOLL ' + pips +
-    (charge > 0 ? ' +' + 6 * charge + ' SWING' : '');
-  ctx.font = '900 15px system-ui, sans-serif';
-  const w = ctx.measureText(label).width + 26;
-  const x = 14, y = 146;
-  ctx.fillStyle = 'rgba(28,8,10,0.94)'; ctx.strokeStyle = '#ff5f4d'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.roundRect(x, y, w, 34, 9); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffd9d2'; ctx.fillText(label, x + w / 2, y + 18);
+  // polish22: no chip panel — the telegraph lives in the world: a red
+  // slam ring on the floor under the foe, the verb floating over it,
+  // and the dodge payoff floating over the hero it threatens.
+  ctx.strokeStyle = 'rgba(255,60,40,0.9)'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(m.x, m.y + m.kind.r * 1.38, m.kind.r * 1.9, m.kind.r * 0.55, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,60,40,0.16)';
+  ctx.beginPath(); ctx.ellipse(m.x, m.y + m.kind.r * 1.38, m.kind.r * 1.9 * m.telegraph, m.kind.r * 0.55 * m.telegraph, 0, 0, 7); ctx.fill();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '900 30px system-ui, sans-serif';
+  ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(30,4,4,0.92)';
+  const slam = verb + ' -' + m.kind.dmg + '!';
+  ctx.strokeText(slam, m.x, m.y - m.kind.r - 66);
+  ctx.fillStyle = '#ff7a5c'; ctx.fillText(slam, m.x, m.y - m.kind.r - 66);
+  const h = state.hero;
+  ctx.font = '900 17px system-ui, sans-serif';
+  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(8,10,24,0.92)';
+  const dodge = 'SHIFT dodge +1 TOLL ' + pips + (charge > 0 ? ' +' + 6 * charge + ' SWING' : '');
+  ctx.strokeText(dodge, h.x - 30, h.y - 126);
+  ctx.fillStyle = '#ffe9b8'; ctx.fillText(dodge, h.x - 30, h.y - 126);
   ctx.restore();
 }
 

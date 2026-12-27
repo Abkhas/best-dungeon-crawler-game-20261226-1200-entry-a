@@ -544,13 +544,13 @@ export function drawDarkness(ctx, state, time) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, 1024, 640);
   ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7, true);
-  ctx.fillStyle = 'rgba(16,26,52,0.12)'; ctx.fill('evenodd');
+  ctx.fillStyle = 'rgba(12,16,40,0.22)'; ctx.fill('evenodd');
   const grad = ctx.createRadialGradient(state.hero.x, state.hero.y - 10, 30, state.hero.x, state.hero.y - 10, lightR);
   grad.addColorStop(0, 'rgba(255,195,100,0.30)'); grad.addColorStop(0.55, 'rgba(255,165,70,0.12)');
   grad.addColorStop(1, 'rgba(255,140,50,0)');
   ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7); ctx.fill();
   const vig = ctx.createRadialGradient(512, 320, 340, 512, 320, 760);
-  vig.addColorStop(0, 'rgba(10,20,44,0)'); vig.addColorStop(0.62, 'rgba(10,20,44,0.05)'); vig.addColorStop(1, 'rgba(8,16,38,0.20)'); // gentle vignette
+  vig.addColorStop(0, 'rgba(10,20,44,0)'); vig.addColorStop(0.62, 'rgba(10,20,44,0.05)'); vig.addColorStop(1, 'rgba(6,10,30,0.42)'); // polish22 mood vignette
   ctx.fillStyle = vig; ctx.fillRect(0, 0, 1024, 640);
   ctx.globalCompositeOperation = 'lighter';
   for (const [lx, ly, lr, la] of [[104, 250, 200, 0.42], [884, 230, 200, 0.42], [512, 300, 260, 0.20]] /* 2-3 warm pools only */) {
@@ -560,9 +560,20 @@ export function drawDarkness(ctx, state, time) {
   }
   ctx.globalCompositeOperation = 'source-over';
   for (const [cx, cy] of [[0, 640], [1024, 640], [0, 120], [1024, 120]]) {
-    const corner = ctx.createRadialGradient(cx, cy, 10, cx, cy, 340);
-    corner.addColorStop(0, 'rgba(8,16,38,0.13)'); corner.addColorStop(1, 'rgba(8,16,38,0)');
+    const corner = ctx.createRadialGradient(cx, cy, 10, cx, cy, 380);
+    corner.addColorStop(0, 'rgba(6,10,30,0.26)'); corner.addColorStop(1, 'rgba(8,16,38,0)');
     ctx.fillStyle = corner; ctx.fillRect(0, 0, 1024, 640);
+  }
+  // polish22 depth stack: dark foreground pillars frame the room,
+  // warm rim on the lit inner edge — scene reads lit, not flat.
+  for (const side of [0, 1]) {
+    const px = side ? 1024 - 30 : 0;
+    const g = ctx.createLinearGradient(px, 0, px + 30, 0);
+    if (side) { g.addColorStop(0, 'rgba(10,8,16,0)'); g.addColorStop(0.45, 'rgba(10,8,16,0.88)'); g.addColorStop(1, 'rgba(6,5,12,0.97)'); }
+    else { g.addColorStop(0, 'rgba(6,5,12,0.97)'); g.addColorStop(0.55, 'rgba(10,8,16,0.88)'); g.addColorStop(1, 'rgba(10,8,16,0)'); }
+    ctx.fillStyle = g; ctx.fillRect(px, 0, 30, 640);
+    ctx.fillStyle = 'rgba(255,180,120,0.30)';
+    ctx.fillRect(side ? 1024 - 32 : 30, 0, 2.5, 640);
   }
   ctx.restore();
 }

@@ -49,6 +49,16 @@ export function drawLoot(ctx, state, time) {
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath(); ctx.arc(-9, -10, 5, 0, 7); ctx.fill();
     } else { // relic on a stone pedestal: magenta bell-gem, off-palette
+      const beam = ctx.createLinearGradient(0, -120, 0, 30); // loot beacon, readable in main shot
+      beam.addColorStop(0, 'rgba(255,150,240,0)');
+      beam.addColorStop(1, 'rgba(255,150,240,0.42)');
+      ctx.fillStyle = beam;
+      ctx.beginPath(); ctx.moveTo(-13, -118); ctx.lineTo(13, -118);
+      ctx.lineTo(34, 30); ctx.lineTo(-34, 30); ctx.closePath(); ctx.fill();
+      const glow = ctx.createRadialGradient(0, -4, 4, 0, -4, 62);
+      glow.addColorStop(0, 'rgba(255,190,250,0.55)'); glow.addColorStop(1, 'rgba(255,190,250,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, -4, 62, 0, 7); ctx.fill();
+      ctx.scale(1.35, 1.35);
       ctx.fillStyle = '#41598c'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(-26, 44); ctx.lineTo(-16, 18); ctx.lineTo(16, 18); ctx.lineTo(26, 44);
@@ -71,19 +81,20 @@ export function drawLoot(ctx, state, time) {
 }
 
 export function drawLootLabels(ctx, state, time) {
-  for (const l of state.loot.filter(l => l.kind === 'relic')) {
+  for (const l of state.loot) { // every drop labelled in-world: loot readable in main shot
     const bob = Math.sin(time * 3 + l.bob) * 4;
     ctx.save(); ctx.translate(l.x, l.y + bob);
     ctx.font = '900 16px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    const multi = state.loot.filter(x => x.kind === 'relic').length > 1;
-    const label = l.relic.name;
+    const label = l.kind === 'relic' ? l.relic.name
+      : l.kind === 'scrap' ? '+' + l.amount + ' SCRAPS' : '+14 HP';
     const lw = ctx.measureText(label).width + 22;
     ctx.fillStyle = 'rgba(8,12,28,0.88)';
     ctx.beginPath(); ctx.roundRect(-lw / 2, -56, lw, 25, 8); ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(5,8,20,0.9)';
     ctx.strokeText(label, 0, -38);
-    ctx.fillStyle = '#ffffff'; ctx.fillText(label, 0, -38);
+    ctx.fillStyle = l.kind === 'scrap' ? '#ffd94d' : l.kind === 'heart' ? '#ff9db0' : '#ffffff';
+    ctx.fillText(label, 0, -38);
     ctx.restore();
   }
 }

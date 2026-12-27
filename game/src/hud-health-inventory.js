@@ -9,34 +9,50 @@ import { MONSTER_KIND_COUNT, MONSTER_KINDS } from './monster-ai.js';
 import { SWINGS, currentSwing } from './gear-changes-fight.js';
 
 export function drawHealthPlate(ctx, state) {
-  const x = 806, y = 10, w = 206, hero = state.hero;
-  const debt = state.bellDebt || 0;
-  const h = debt > 0 ? 80 : 56;
+  // polish22: ONE slim top strip carries HP + BELL + DEBT + scraps —
+  // the three stacked top panels (minimap / BELL / HP) are gone; the
+  // map is in-world parchment, scope counts footer-only.
+  const hero = state.hero, debt = state.bellDebt || 0, left = 9 - state.bell;
   ctx.save();
-  ctx.fillStyle = 'rgba(34,20,12,0.95)'; // bronze plate
-  ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
-  roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ff5f7a'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
+  ctx.fillStyle = 'rgba(16,10,8,0.88)';
+  ctx.fillRect(0, 0, 1024, 46);
+  ctx.fillStyle = 'rgba(255,179,64,0.85)'; ctx.fillRect(0, 46, 1024, 2.5);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  // HP: heart + bar + number
+  ctx.fillStyle = '#ff5f7a'; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(x + 30, y + 42);
-  ctx.bezierCurveTo(x + 6, y + 24, x + 14, y + 6, x + 30, y + 18);
-  ctx.bezierCurveTo(x + 46, y + 6, x + 54, y + 24, x + 30, y + 42);
+  ctx.moveTo(34, 36);
+  ctx.bezierCurveTo(14, 22, 20, 6, 34, 16);
+  ctx.bezierCurveTo(48, 6, 54, 22, 34, 36);
   ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 32px system-ui, sans-serif';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('HP ' + Math.ceil(hero.hp) + '/' + hero.maxHp, x + 58, y + 22);
-  const segs = 8, filled = Math.ceil(hero.hp / hero.maxHp * segs);
-  for (let i = 0; i < segs; i++) {
-    const sx = x + 16 + i * 24;
-    ctx.fillStyle = i < filled ? (hero.hp / hero.maxHp <= 0.25 ? '#ff5f4d' : '#7ee08a') : '#1c2947';
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
-    roundRect(ctx, sx, y + 42, 20, 15, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.16)'; roundRect(ctx, 62, 14, 150, 18, 8); ctx.fill();
+  ctx.fillStyle = hero.hp / hero.maxHp <= 0.25 ? '#ff5f4d' : '#7ee08a';
+  roundRect(ctx, 62, 14, Math.max(14, 150 * hero.hp / hero.maxHp), 18, 8); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 23px system-ui, sans-serif';
+  ctx.fillText('HP ' + Math.ceil(hero.hp) + '/' + hero.maxHp, 222, 24);
+  // BELL centre: the priced decision, still giant
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffdf9e'; ctx.font = '900 31px system-ui, sans-serif';
+  ctx.fillText('BELL ' + state.bell + '/9', 470, 24);
+  for (let i = 0; i < 9; i++) {
+    const px = 566 + i * 21, py = 23;
+    ctx.beginPath();
+    ctx.moveTo(px, py - 11); ctx.lineTo(px + 8.5, py + 8); ctx.lineTo(px - 8.5, py + 8);
+    ctx.closePath();
+    if (i < state.bell) { ctx.fillStyle = '#ffb340'; ctx.fill(); }
+    else { ctx.strokeStyle = 'rgba(255,179,64,0.55)'; ctx.lineWidth = 2.2; ctx.stroke(); }
   }
-  if (debt > 0) { // loss line inside the same plate, not a second pill
-    ctx.fillStyle = '#e3b3ff'; ctx.font = '900 13px system-ui, sans-serif';
-    ctx.fillText('DEBT ' + debt + ' \u00b7 ambush +30% HP', x + 12, y + 68); // fits plate; 'below' on map small
+  ctx.fillStyle = state.bell >= 9 ? '#ffb340' : '#ffdf9e';
+  ctx.font = '900 15px system-ui, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(state.bell >= 9 ? 'WARDEN AWAKE!' : left + (left === 1 ? ' RING' : ' RINGS') + ' TO WAKE HIM', 762, 15);
+  // DEBT + scraps right, one line each inside the strip
+  if (debt > 0) {
+    ctx.fillStyle = '#e3b3ff'; ctx.font = '900 15px system-ui, sans-serif';
+    ctx.fillText('DEBT ' + debt + ' \u00b7 ambush +30%', 762, 35);
   }
+  drawScrapIcon(ctx, 952, 23, 0.85, '#ffd94d');
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 23px system-ui, sans-serif';
+  ctx.fillText(String(state.scraps), 972, 24);
   ctx.restore();
 }
 
@@ -84,56 +100,39 @@ const ICON_DRAW = {
 };
 
 export function drawHotbar(ctx, state) {
-  const slot = 56, gap = 7, n = 6;
-  const w = n * slot + (n - 1) * gap + 20, h = slot + 22;
-  const x = (1024 - w) / 2, y = 640 - h - 40; // footer counts strip below
+  // polish22: 4 small tiles only (swing verb + heal/silence/gear keys);
+  // scraps moved to the top strip, MAP key gone — the chart is in-world.
+  const slot = 46, gap = 6, n = 4;
+  const w = n * slot + (n - 1) * gap + 16, h = slot + 24;
+  const x = (1024 - w) / 2, y = 640 - h - 36; // footer counts strip below
   ctx.save();
-  ctx.fillStyle = 'rgba(30,18,10,0.90)'; // bronze plate
-  ctx.strokeStyle = 'rgba(255,223,158,0.5)'; ctx.lineWidth = 2;
-  roundRect(ctx, x, y, w, h, 12); ctx.fill(); ctx.stroke();
-  for (let i = 0; i < 1; i++) { // only the swing-rewrite tile; passives on gear screen
-    const tx = x + 10 + i * (slot + gap), ty = y + 8;
-    const item = state.inventory.find(r => r.swing) || state.inventory[0];
-    const active = !!(item && item.swing);
-    ctx.fillStyle = active ? 'rgba(74,44,8,0.95)' : 'rgba(22,30,54,0.92)';
-    ctx.strokeStyle = active ? '#ffb340' : 'rgba(184,241,232,0.4)';
-    ctx.lineWidth = active ? 3 : 1.8;
-    roundRect(ctx, tx, ty, slot, slot, 9); ctx.fill(); ctx.stroke();
-    if (item && ICON_DRAW[item.icon]) {
-      ctx.save(); ctx.translate(tx + slot / 2, ty + 21); ctx.scale(0.82, 0.82);
-      ICON_DRAW[item.icon](ctx, 0, 0); ctx.restore();
-      const VERB = { cone: 'FREEZE', arc: 'BURN', magnet: 'PULL' };
-      const verb = item.swing ? VERB[item.swing] + ' ★' :
-        item.light ? 'LIGHT+' : item.maxHp ? '+HP' : item.dmg ? '+DMG' :
-        item.crit ? 'CRIT' : item.speed ? 'DASH+' : item.scrapBonus ? 'SCRAP+' :
-        item.regen ? 'REGROW' : item.pull ? 'PULL' : item.name.split(' ').slice(-1)[0];
-      ctx.fillStyle = active ? '#ffb340' : '#cfe8e2';
-      ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(verb, tx + slot / 2, ty + slot + 2);
-    }
+  ctx.fillStyle = 'rgba(16,10,8,0.82)';
+  ctx.strokeStyle = 'rgba(255,223,158,0.4)'; ctx.lineWidth = 1.8;
+  roundRect(ctx, x, y, w, h, 11); ctx.fill(); ctx.stroke();
+  const item = state.inventory.find(r => r.swing) || state.inventory[0];
+  const tx0 = x + 8, ty = y + 6;
+  ctx.fillStyle = 'rgba(74,44,8,0.95)'; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 2.6;
+  roundRect(ctx, tx0, ty, slot, slot, 8); ctx.fill(); ctx.stroke();
+  if (item && ICON_DRAW[item.icon]) {
+    ctx.save(); ctx.translate(tx0 + slot / 2, ty + 17); ctx.scale(0.72, 0.72);
+    ICON_DRAW[item.icon](ctx, 0, 0); ctx.restore();
+    const VERB = { cone: 'FREEZE', arc: 'BURN', magnet: 'PULL' };
+    ctx.fillStyle = '#ffb340'; ctx.font = '900 10px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(item.swing ? VERB[item.swing] + ' \u2605' : 'RELIC', tx0 + slot / 2, ty + slot + 1);
   }
-  const KEYS = [['F', 'HEAL 10'], ['G', 'SILENCE 12'], ['V', 'MAP'], ['TAB', 'GEAR']];
-  for (let i = 0; i < 4; i++) {
-    const tx = x + 10 + (2 + i) * (slot + gap), ty = y + 8;
-    ctx.fillStyle = 'rgba(14,20,42,0.95)';
-    ctx.strokeStyle = 'rgba(57,213,242,0.65)'; ctx.lineWidth = 2;
-    roundRect(ctx, tx, ty, slot, slot, 9); ctx.fill(); ctx.stroke();
+  const KEYS = [['F', 'HEAL 10'], ['G', 'SILENCE 12'], ['TAB', 'GEAR']];
+  for (let i = 0; i < 3; i++) {
+    const tx = x + 8 + (1 + i) * (slot + gap);
+    ctx.fillStyle = 'rgba(14,20,42,0.92)';
+    ctx.strokeStyle = 'rgba(57,213,242,0.55)'; ctx.lineWidth = 1.8;
+    roundRect(ctx, tx, ty, slot, slot, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '900 ' + (KEYS[i][0].length > 1 ? 15 : 22) + 'px system-ui, sans-serif';
-    ctx.fillText(KEYS[i][0], tx + slot / 2, ty + 21);
-    ctx.fillStyle = '#b8f1e8'; ctx.font = '900 10px system-ui, sans-serif';
-    ctx.fillText(KEYS[i][1], tx + slot / 2, ty + slot + 2);
+    ctx.font = '900 ' + (KEYS[i][0].length > 1 ? 14 : 20) + 'px system-ui, sans-serif';
+    ctx.fillText(KEYS[i][0], tx + slot / 2, ty + 17);
+    ctx.fillStyle = '#b8f1e8'; ctx.font = '900 9.5px system-ui, sans-serif';
+    ctx.fillText(KEYS[i][1], tx + slot / 2, ty + slot + 1);
   }
-  const sx = x + 10 + 1 * (slot + gap), sy = y + 8;
-  ctx.fillStyle = 'rgba(22,30,54,0.92)';
-  ctx.strokeStyle = 'rgba(255,217,77,0.55)'; ctx.lineWidth = 1.8;
-  roundRect(ctx, sx, sy, slot, slot, 9); ctx.fill(); ctx.stroke();
-  drawScrapIcon(ctx, sx + slot / 2 - 13, sy + 21, 0.62, '#ffd94d');
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '900 19px system-ui, sans-serif';
-  ctx.fillText(String(state.scraps), sx + slot / 2 + 14, sy + 22);
-  ctx.fillStyle = '#ffdf9e'; ctx.font = '900 10px system-ui, sans-serif';
-  ctx.fillText('SCRAPS', sx + slot / 2, sy + slot + 2);
   ctx.restore();
 }
 

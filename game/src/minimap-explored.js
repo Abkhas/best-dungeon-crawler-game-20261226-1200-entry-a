@@ -8,29 +8,47 @@ import { roomFoeKinds } from './monster-ai.js';
 const LAYOUT = [[0,1],[1,1],[2,1],[2,0],[3,0],[4,0],[4,1],[5,1],[5,2],[6,2],[7,2],[7,1],[8,1],[8,0]];
 
 export function drawMinimap(ctx, state, time) {
-  const x = 12, y = 10, w = 306, h = 106;
-  const cleared = (state.floor - 1) * ROOMS_PER_FLOOR + state.explored.size;
+  // polish22 class change: the minimap is a parchment chart pinned to the
+  // back wall of every room (in-world), not a stacked HUD panel. Scope
+  // counts live only in the footer strip; the chart carries the floor
+  // name, explored nodes, YOU, and the NEXT-room preview plaque.
+  const x = 26, y = 58, w = 282, h = 128;
   ctx.save();
-  const pg = ctx.createLinearGradient(x, y, x + w, y + h);
-  pg.addColorStop(0, 'rgba(34,20,12,0.97)'); pg.addColorStop(1, 'rgba(52,32,16,0.97)'); // bronze plate, not navy
-  ctx.fillStyle = pg; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
-  roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
+  ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.018); ctx.translate(-w / 2, -h / 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  roundRect(ctx, 7, 10, w, h, 6); ctx.fill(); // cast shadow on the wall
+  const pg = ctx.createLinearGradient(0, 0, w, h);
+  pg.addColorStop(0, '#eeddab'); pg.addColorStop(0.55, '#e3cd96'); pg.addColorStop(1, '#cdb27c');
+  ctx.fillStyle = pg; ctx.strokeStyle = '#5a3d1e'; ctx.lineWidth = 3;
+  roundRect(ctx, 0, 0, w, h, 6); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,86,40,0.55)'; ctx.lineWidth = 1.6;
+  roundRect(ctx, 7, 7, w - 14, h - 14, 4); ctx.stroke();
+  for (let i = 0; i < 26; i++) { // parchment speckle / age spots
+    ctx.fillStyle = i % 3 ? 'rgba(140,105,55,0.16)' : 'rgba(255,250,230,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(14 + (i * 67) % (w - 28), 12 + (i * 41) % (h - 24), 5 + (i % 4) * 3, 3 + (i % 3) * 2, i, 0, 7);
+    ctx.fill();
+  }
+  for (const [tx, ty] of [[13, 12], [w - 13, 12], [13, h - 12], [w - 13, h - 12]]) { // iron tacks
+    ctx.fillStyle = '#3a2c1c'; ctx.beginPath(); ctx.arc(tx, ty, 5.5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c9a35f'; ctx.beginPath(); ctx.arc(tx - 1.6, ty - 1.6, 2.2, 0, 7); ctx.fill();
+  }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff'; ctx.font = '900 19px system-ui, sans-serif';
-  ctx.fillText('FLOOR ' + state.floor + '/' + FLOORS + ' · ' + cleared + '/' + TOTAL_ROOMS + ' ROOMS', x + 12, y + 17);
-  ctx.fillStyle = '#ffdf9e'; ctx.font = '900 13px system-ui, sans-serif';
-  ctx.fillText(FLOOR_NAMES[state.floor - 1], x + 12, y + 36);
-  const gx = x + 14, gy = y + 42, cw = 31, ch = 17, rw = 26, rh = 14;
+  ctx.fillStyle = '#4a3013'; ctx.font = '900 16px Georgia, serif';
+  ctx.fillText(FLOOR_NAMES[state.floor - 1], 16, 22);
+  ctx.textAlign = 'right'; ctx.font = '900 12px Georgia, serif'; ctx.fillStyle = '#7a5a28';
+  ctx.fillText('CHART', w - 16, 22); ctx.textAlign = 'left';
+  const gx = 18, gy = 46, cw = 28.5, ch = 19, rw = 23, rh = 16;
   const pos = i => [gx + LAYOUT[i][0] * cw, gy + LAYOUT[i][1] * ch];
   for (let i = 0; i < ROOMS_PER_FLOOR - 1; i++) {
     const [ax, ay] = pos(i), [bx, by] = pos(i + 1);
     const lit = state.explored.has(i) && state.explored.has(i + 1);
-    ctx.strokeStyle = '#140a06'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.strokeStyle = lit ? '#8a5a20' : 'rgba(110,86,50,0.45)';
+    ctx.lineWidth = lit ? 4.5 : 3; ctx.lineCap = 'round';
+    ctx.setLineDash(lit ? [] : [5, 5]);
     ctx.beginPath(); ctx.moveTo(ax + rw / 2, ay + rh / 2); ctx.lineTo(bx + rw / 2, ay + rh / 2);
     ctx.lineTo(bx + rw / 2, by + rh / 2); ctx.stroke();
-    ctx.strokeStyle = lit ? '#3fae8f' : 'rgba(120,140,180,0.5)'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(ax + rw / 2, ay + rh / 2); ctx.lineTo(bx + rw / 2, ay + rh / 2);
-    ctx.lineTo(bx + rw / 2, by + rh / 2); ctx.stroke();
+    ctx.setLineDash([]);
   }
   for (let i = 0; i < ROOMS_PER_FLOOR; i++) {
     const [rx, ry] = pos(i);
@@ -38,26 +56,26 @@ export function drawMinimap(ctx, state, time) {
     const next = i === state.roomIndex + 1;
     const boss = state.floor === FLOORS && i === ROOMS_PER_FLOOR - 1;
     const stair = i === ROOMS_PER_FLOOR - 1 && state.floor < FLOORS;
-    ctx.fillStyle = current ? '#ffb340' : boss ? '#4a1038' : lit ? '#2e8a72' : next ? '#4a2a5e' : '#2a3658';
-    ctx.strokeStyle = current ? '#fff3cf' : boss || next ? '#e34fd0' : stair ? '#39d5f2' : 'rgba(150,170,210,0.55)';
-    ctx.lineWidth = current || boss || stair || next ? 2.6 : 1.6;
-    roundRect(ctx, rx, ry, rw, rh, 3); ctx.fill(); ctx.stroke();
-    if (current) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rx + rw / 2, ry + rh / 2, 3.4 + Math.sin(time * 6), 0, 7); ctx.fill(); }
-    if (next && !boss) { ctx.fillStyle = '#ffb3f2'; ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = current ? '#ffb340' : boss ? '#5e1a4a' : lit ? '#3f9a7d' : next ? '#7d4a9e' : 'rgba(96,78,52,0.35)';
+    ctx.strokeStyle = current ? '#7a4a08' : boss || next ? '#5e1a4a' : stair ? '#1a6a7a' : 'rgba(90,64,32,0.8)';
+    ctx.lineWidth = current || next || boss ? 3 : 2;
+    roundRect(ctx, rx, ry, rw, rh, 4); ctx.fill(); ctx.stroke();
+    if (current) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rx + rw / 2, ry + rh / 2, 4.2 + Math.sin(time * 6) * 0.8, 0, 7); ctx.fill();
+      ctx.fillStyle = '#4a3013'; ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('YOU', rx + rw / 2, ry - 7); ctx.textAlign = 'left'; }
+    if (next && !boss) { ctx.fillStyle = '#fff'; ctx.font = '900 12px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(String(state.rooms[i].monsterCount), rx + rw / 2, ry + rh / 2 + 1); ctx.textAlign = 'left'; }
-    if (stair) { ctx.fillStyle = '#b8f1e8'; ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('▼', rx + rw / 2, ry + rh / 2 + 1); ctx.textAlign = 'left'; }
+    if (stair) { ctx.fillStyle = '#0e4a5a'; ctx.font = '900 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('\u25bc', rx + rw / 2, ry + rh / 2 + 1); ctx.textAlign = 'left'; }
     if (boss) { ctx.fillStyle = '#ffb340'; ctx.beginPath();
-      ctx.arc(rx + rw / 2 - 3.4, ry + rh / 2, 2.2, 0, 7); ctx.arc(rx + rw / 2 + 3.4, ry + rh / 2, 2.2, 0, 7); ctx.fill(); }
+      ctx.arc(rx + rw / 2 - 4, ry + rh / 2, 2.6, 0, 7); ctx.arc(rx + rw / 2 + 4, ry + rh / 2, 2.6, 0, 7); ctx.fill(); }
   }
   const nextRoom = state.rooms[state.roomIndex + 1];
-  ctx.textAlign = 'left'; ctx.font = '900 12px system-ui, sans-serif'; // NEXT line fits plate
-  ctx.fillStyle = '#ffb3f2';
+  ctx.fillStyle = '#4a3013'; ctx.font = '900 13.5px system-ui, sans-serif';
   ctx.fillText(nextRoom
-    ? 'NEXT: ' + nextRoom.monsterCount + ' FOES · ' + state.nextRelic.name + ' +1 RING / +' +
-      (3 + state.floor) + ' SCRAPS'
-    : 'STAIR EAST — descend to ' + (FLOOR_NAMES[state.floor] || 'ESCAPE'),
-    x + 12, y + h - 12);
+    ? 'NEXT: ' + nextRoom.monsterCount + ' FOES \u00b7 ' + state.nextRelic.name + ' +1 RING'
+    : 'STAIR EAST \u2014 descend to ' + (FLOOR_NAMES[state.floor] || 'ESCAPE'),
+    16, h - 15);
   ctx.restore();
 }
 

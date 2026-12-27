@@ -144,23 +144,24 @@ function poseShot(state, shot) {
     state.inventory = ['frost-bell', 'scrap-magnet', 'lantern-oil', 'iron-heart'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [
-      M(2, 205, 462, 0.8, 0.82),     // Sump Brute west, SLAM telegraph charged
+      M(2, 192, 446, 0.8, 0.82),     // Sump Brute west, SLAM telegraph charged
       M(4, 672, 380, 0.4, 0.8),      // Hooded Umbra TOLL-FROZEN, the one arc target
       M(9, 798, 492, 0.65, 0.3),     // Snuffer Shade SE, outside lantern pool = in shadow
     ];
     state.pullFx = { x: 798, y: 492 }; // scrap coins stream skitter -> hero
     state.monsters[1].frozen = 0.9; state.monsters[1].flash = 0.3;
     state.monsters[2].flash = 0; // shade veiled by shadow, not slowed
-    state.loot = [loot(338, 522, 'scrap', 5), loot(584, 500, 'heart')]; // loot on floor, clear of hotbar
+    state.loot = [loot(292, 526, 'relic', 1, relicById('ember-hammer')), // loot readable in main shot
+                  loot(632, 562, 'scrap', 14), loot(742, 556, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 638, y: 372, t: 0.22, dur: 0.3 },
       { kind: 'dmg', x: 672, y: 290, text: '28', crit: true, anchorY: 336, name: 'SNUFFER \u00b7 IN SHADOW \u00bd DMG', nameX: 852, nameY: 590, t: 0.78, dur: 0.85 },
     ];
   } else if (shot === 'explore') {
-    state.floor = 11; state.rooms = generateFloor(11, state.seed);
+    state.floor = 4; state.rooms = generateFloor(4, state.seed); // varied floors across shots
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
-    state.bell = 7; state.scraps = 17; state.bellDebt = 2; state.tollCharge = 1;
+    state.bell = 4; state.scraps = 17; state.bellDebt = 2; state.tollCharge = 1;
     state.hero.x = 408; state.hero.y = 430; state.hero.hp = 62;
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');

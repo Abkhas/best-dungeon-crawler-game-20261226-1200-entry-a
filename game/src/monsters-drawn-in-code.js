@@ -9,7 +9,7 @@ export function drawMonsters(ctx, state, time) {
     if (m.hp <= 0) continue;
     ctx.save();
     ctx.translate(m.x, m.y + Math.sin(time * 5 + m.phase) * 3);
-    ctx.scale(1.46, 1.46);
+    ctx.scale(1.62, 1.62);
     if (m.flash > 0.25) ctx.rotate(0.16); // knockback recoil pose
     ctx.fillStyle = 'rgba(0,0,0,0.62)';
     ctx.beginPath(); ctx.ellipse(m.kind.r * 0.3, m.kind.r * 1.02, m.kind.r * 1.18, 12, 0.1, 0, 7); ctx.fill();
