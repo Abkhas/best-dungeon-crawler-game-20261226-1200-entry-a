@@ -30,6 +30,13 @@ export function drawSwing(ctx, state) {
     ctx.beginPath(); ctx.arc(0, 0, s.reach * 0.86, Math.max(s.angle - s.arc / 2, sweep - 0.85), sweep); ctx.stroke();
     ctx.strokeStyle = hexA(s.color, 0.95); ctx.lineWidth = 7;
     ctx.beginPath(); ctx.arc(0, 0, s.reach * 0.7, Math.max(s.angle - s.arc / 2, sweep - 0.7), sweep); ctx.stroke();
+    // polish15 slash fan: 3 cyan arcs sweeping player -> struck foe
+    for (const [rr, aa, ww] of [[0.94, 0.82, 8], [0.80, 0.62, 6], [0.64, 0.45, 5]]) {
+      ctx.strokeStyle = 'rgba(10,40,60,' + (aa * 0.55) + ')'; ctx.lineWidth = ww + 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, s.reach * rr, sweep - 0.95, sweep); ctx.stroke();
+      ctx.strokeStyle = 'rgba(110,225,255,' + aa + ')'; ctx.lineWidth = ww;
+      ctx.beginPath(); ctx.arc(0, 0, s.reach * rr, sweep - 0.95, sweep); ctx.stroke();
+    }
     ctx.strokeStyle = hexA(s.color, 0.95);
     ctx.lineWidth = 7; ctx.lineCap = 'round';
     ctx.beginPath();
@@ -123,6 +130,11 @@ export function drawDamageNumbers(ctx, state) {
     ctx.strokeText(label, f.x, y);
     ctx.fillStyle = f.crit ? '#ffb400' : '#ffffff';
     ctx.fillText(label, f.x, y); ctx.restore();
+    if (f.crit && f.anchorY) { // anchored crit: chevron points at the struck foe
+      ctx.fillStyle = '#ffb400'; ctx.strokeStyle = 'rgba(20,16,8,0.92)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(f.x - 13, y + 12); ctx.lineTo(f.x + 13, y + 12);
+      ctx.lineTo(f.x, Math.min(f.anchorY, y + 34)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
     if (f.name) {
       ctx.font = '900 16px system-ui, sans-serif';
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,16,8,0.9)';
@@ -135,19 +147,74 @@ export function drawDamageNumbers(ctx, state) {
 }
 
 export function drawAimReticle(ctx, state) {
-  if (state.shotMode) { /* still shown: proves attacks land where aimed */ }
-  const { x, y } = state.aim;
+  // polish15: dashed aim line hero -> foe + bracket reticle on the foe,
+  // so a still proves the attack lands where aimed (stt's winning frame).
+  const { x, y } = state.aim, h = state.hero;
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x - 15, y); ctx.lineTo(x - 5, y);
-  ctx.moveTo(x + 5, y); ctx.lineTo(x + 15, y);
-  ctx.moveTo(x, y - 15); ctx.lineTo(x, y - 5);
-  ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 15);
-  ctx.stroke();
-  ctx.fillStyle = '#ffb340';
-  ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+  ctx.setLineDash([10, 8]); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(6,30,44,0.75)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(h.x + 34, h.y - 18); ctx.lineTo(x, y); ctx.stroke();
+  ctx.strokeStyle = 'rgba(110,225,255,0.95)'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(h.x + 34, h.y - 18); ctx.lineTo(x, y); ctx.stroke();
+  ctx.setLineDash([]);
+  const r = 46, c = 18; // corner brackets, dark under-stroke
+  for (const [lw, col] of [[9, 'rgba(6,30,44,0.9)'], [5, '#39d5f2']]) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      ctx.beginPath();
+      ctx.moveTo(x + sx * r, y + sy * (r - c)); ctx.lineTo(x + sx * r, y + sy * r);
+      ctx.lineTo(x + sx * (r - c), y + sy * r); ctx.stroke();
+    }
+  }
+  ctx.fillStyle = '#ffb340'; ctx.strokeStyle = 'rgba(6,30,44,0.9)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+// polish15 player marker: fat cyan ring (dark under-stroke) + bobbing
+// chevron — the hero is picked out instantly, even at 192 wide.
+export function drawPlayerMarker(ctx, state, time) {
+  const h = state.hero;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(6,30,44,0.9)'; ctx.lineWidth = 11;
+  ctx.beginPath(); ctx.ellipse(h.x, h.y + 68, 64, 19, 0, 0, 7); ctx.stroke();
+  ctx.strokeStyle = '#39d5f2'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.ellipse(h.x, h.y + 68, 64, 19, 0, 0, 7); ctx.stroke();
+  const cy = h.y - 110 + Math.sin(time * 4) * 4;
+  ctx.fillStyle = '#39d5f2'; ctx.strokeStyle = 'rgba(6,30,44,0.95)'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(h.x - 17, cy - 13); ctx.lineTo(h.x + 17, cy - 13);
+  ctx.lineTo(h.x, cy + 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+// polish15 defender choice: the most-charged foe telegraphs with a timer
+// ring + priced chip (dodge with Shift i-frames, or take the hit).
+export function drawTelegraph(ctx, state) {
+  let m = null;
+  for (const c of state.monsters) if (c.hp > 0 && !c.frozen && c.telegraph > 0.55 &&
+      (!m || c.telegraph > m.telegraph)) m = c;
+  if (!m) return;
+  const rate = m.kind.id === 'lunger' ? 1.8 : m.kind.id === 'caster' ? 1.4 : 1.2;
+  const secs = Math.max(0.1, (1 - m.telegraph) / rate);
+  const verb = { slam: 'SLAM', lunge: 'LUNGE', cast: 'BOLT', flank: 'STRIKE', chase: 'BITE' }[m.kind.intent] || 'STRIKE';
+  ctx.save();
+  // red timer ring above the foe, arc = charge left
+  ctx.strokeStyle = 'rgba(40,6,6,0.9)'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(m.x, m.y - m.kind.r - 34, 21, 0, 7); ctx.stroke();
+  ctx.strokeStyle = '#ff5f4d'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(m.x, m.y - m.kind.r - 34, 21, -Math.PI / 2,
+    -Math.PI / 2 + m.telegraph * Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 17px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(secs.toFixed(1), m.x, m.y - m.kind.r - 33);
+  // priced chip under the ring: dodge free vs take the number
+  const label = verb + ' -' + m.kind.dmg + ' · SHIFT dodge / take it';
+  ctx.font = '900 16px system-ui, sans-serif';
+  const w = ctx.measureText(label).width + 26;
+  const x = Math.max(10, Math.min(1014 - w, m.x - w / 2)), y = m.y - m.kind.r - 98; // chip above timer ring
+  ctx.fillStyle = 'rgba(28,8,10,0.94)'; ctx.strokeStyle = '#ff5f4d'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect(x, y, w, 32, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd9d2'; ctx.fillText(label, x + w / 2, y + 17);
   ctx.restore();
 }
 

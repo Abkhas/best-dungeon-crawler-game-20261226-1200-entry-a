@@ -13,16 +13,17 @@ export function drawMinimap(ctx, state, time) {
   const x = 12, y = 10, w = 262, h = 124;
   const cleared = (state.floor - 1) * ROOMS_PER_FLOOR + state.explored.size;
   ctx.save();
+  // polish15 unified palette: same indigo plate + amber frame as BELL/HP/hotbar
   const pg = ctx.createLinearGradient(x, y, x + w, y + h);
-  pg.addColorStop(0, 'rgba(238,222,188,0.96)'); pg.addColorStop(1, 'rgba(214,192,152,0.96)');
-  ctx.fillStyle = pg; ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 3;
+  pg.addColorStop(0, 'rgba(10,16,36,0.97)'); pg.addColorStop(1, 'rgba(16,24,52,0.97)');
+  ctx.fillStyle = pg; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.fillStyle = '#3a2812'; ctx.font = '900 18px system-ui, sans-serif';
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 16px system-ui, sans-serif';
   ctx.fillText('FLOOR ' + state.floor + '/' + FLOORS + ' · ' + cleared + '/' + TOTAL_ROOMS + ' ROOMS', x + 12, y + 18);
-  ctx.fillStyle = '#7a4c1e'; ctx.font = '800 12px system-ui, sans-serif';
+  ctx.fillStyle = '#ffdf9e'; ctx.font = '800 12px system-ui, sans-serif';
   ctx.fillText(FLOOR_NAMES[state.floor - 1], x + 12, y + 38);
-  ctx.fillStyle = '#5c6e3a'; ctx.textAlign = 'right';
+  ctx.fillStyle = '#b8f1e8'; ctx.textAlign = 'right';
   ctx.fillText(RELIC_COUNT + ' RELICS', x + w - 12, y + 38);
   ctx.textAlign = 'left';
   // room graph of the CURRENT floor
@@ -34,7 +35,7 @@ export function drawMinimap(ctx, state, time) {
     ctx.strokeStyle = '#140a06'; ctx.lineWidth = 9; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(ax + rw / 2, ay + rh / 2); ctx.lineTo(bx + rw / 2, ay + rh / 2);
     ctx.lineTo(bx + rw / 2, by + rh / 2); ctx.stroke();
-    ctx.strokeStyle = lit ? '#3d7a6a' : 'rgba(122,92,58,0.55)'; ctx.lineWidth = 5;
+    ctx.strokeStyle = lit ? '#3fae8f' : 'rgba(120,140,180,0.5)'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(ax + rw / 2, ay + rh / 2); ctx.lineTo(bx + rw / 2, ay + rh / 2);
     ctx.lineTo(bx + rw / 2, by + rh / 2); ctx.stroke();
   }
@@ -43,8 +44,8 @@ export function drawMinimap(ctx, state, time) {
     const lit = state.explored.has(i), current = i === state.roomIndex;
     const boss = state.floor === FLOORS && i === ROOMS_PER_FLOOR - 1;
     const stair = i === ROOMS_PER_FLOOR - 1 && state.floor < FLOORS;
-    ctx.fillStyle = current ? '#e8890c' : boss ? '#4a1038' : lit ? '#4a8a72' : '#c9b088';
-    ctx.strokeStyle = current ? '#7a3c06' : boss ? '#e34fd0' : stair ? '#2e7d86' : 'rgba(110,74,44,0.7)';
+    ctx.fillStyle = current ? '#ffb340' : boss ? '#4a1038' : lit ? '#2e8a72' : '#2a3658';
+    ctx.strokeStyle = current ? '#fff3cf' : boss ? '#e34fd0' : stair ? '#39d5f2' : 'rgba(150,170,210,0.55)';
     ctx.lineWidth = current || boss || stair ? 2.6 : 1.6;
     roundRect(ctx, rx, ry, rw, rh, 3); ctx.fill(); ctx.stroke();
     if (current) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rx + rw / 2, ry + rh / 2, 3.4 + Math.sin(time * 6), 0, 7); ctx.fill(); }
@@ -57,10 +58,10 @@ export function drawMinimap(ctx, state, time) {
   const sy = y + h - 16, sw = (w - 24 - (FLOORS - 1) * 4) / FLOORS;
   for (let f = 1; f <= FLOORS; f++) {
     const sx = x + 12 + (f - 1) * (sw + 4);
-    ctx.fillStyle = f < state.floor ? '#4a8a72' : f === state.floor ? '#e8890c' : f === FLOORS ? '#4a1038' : '#c9b088';
-    ctx.strokeStyle = f === FLOORS ? '#e34fd0' : 'rgba(110,74,44,0.6)'; ctx.lineWidth = 1.4;
+    ctx.fillStyle = f < state.floor ? '#2e8a72' : f === state.floor ? '#ffb340' : f === FLOORS ? '#4a1038' : '#2a3658';
+    ctx.strokeStyle = f === FLOORS ? '#e34fd0' : 'rgba(150,170,210,0.5)'; ctx.lineWidth = 1.4;
     roundRect(ctx, sx, sy - 6, sw, 12, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = f === state.floor ? '#fff3cf' : '#5c4020';
+    ctx.fillStyle = f === state.floor ? '#3a2403' : '#cfe0f5';
     ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(String(f), sx + sw / 2, sy + 0.5); ctx.textAlign = 'left';
   }

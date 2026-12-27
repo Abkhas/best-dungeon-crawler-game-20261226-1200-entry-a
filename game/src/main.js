@@ -12,9 +12,9 @@ import { updateHero, swingAttack, drawHero } from './hero-combat.js';
 import { drawRoom, drawDarkness, LOUD_DOOR, QUIET_DOOR } from './render-room.js';
 import { drawMonsters } from './monsters-drawn-in-code.js';
 import { drawMinimap, drawFloorMap } from './minimap-explored.js';
-import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip, drawGearScreen } from './hud-health-inventory.js';
+import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip, drawGearScreen, drawRunLedger } from './hud-health-inventory.js';
 import { drawLoot, drawLootLabels, updateLoot, dropLoot, HEAL_COST_SCRAPS } from './loot-drops.js';
-import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle, drawPullRing } from './hit-feedback.js';
+import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle, drawPullRing, drawPlayerMarker, drawTelegraph } from './hit-feedback.js';
 import { wakeWarden, updateWarden, drawWarden, drawSlamTelegraph, drawWardenHp } from './warden-wakes.js';
 import { sfx, toggleMute } from './sound-synth.js';
 import { seedFromUrl, shotFromUrl, saveBest } from './save-run.js';
@@ -35,7 +35,7 @@ function newState(seed) {
     over: false, won: false, deathCause: '', started: false, paused: false,
     shake: 0, bellFlash: 0, pickupFlash: 0, wakeBanner: 0, wokeAt: -99,
     shotMode: SHOT, message: '', messageT: 0, swingFx: null, pendingRelic: null, ledger: null,
-    gearOpen: false, gearTitle: '', chooseRelics: [], bellDebt: 0, mapOpen: false,
+    gearOpen: false, gearTitle: '', chooseRelics: [], bellDebt: 0, mapOpen: false, ledgerOpen: false,
   };
   enterRoom(state, 0, true);
   return state;
@@ -147,31 +147,30 @@ function poseShot(state, shot) {
     state.inventory = ['scrap-magnet', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [ // polish9 spread on light floor: clear space round each foe
-      M(2, 222, 466, 0.8, 0.4),      // Sump Brute west, clear of the hero
+      M(2, 222, 466, 0.8, 0.82),     // Sump Brute west, SLAM telegraph charged
       M(4, 648, 384, 0.4, 0.8),      // Hooded Umbra TOLL-FROZEN, the one arc target
-      M(3, 726, 512, 0.65, 0.9),     // Thorn Skitter south-east, magnet ring ON it
+      M(3, 726, 512, 0.65, 0.3),     // Thorn Skitter south-east, magnet ring ON it
     ];
     state.pullFx = { x: 726, y: 512 }; // scrap coins stream skitter -> hero
     state.monsters[1].frozen = 0.9; state.monsters[1].flash = 0.3;
     state.monsters[2].slow = 0.8; state.monsters[2].flash = 0.3;
     // loot on the floor (criterion 1), unlabelled: scrap pile + heart
-    state.loot = [loot(322, 562, 'scrap', 5), loot(598, 566, 'heart')];
+    state.loot = [loot(348, 542, 'scrap', 5), loot(566, 536, 'heart')]; // loot on floor, clear of hotbar
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 614, y: 378, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 520, y: 268, text: '28', crit: true, name: 'HOODED UMBRA', nameX: 648, nameY: 466, t: 0.78, dur: 0.85 }, // crit in open space, name below foe
+      { kind: 'dmg', x: 648, y: 300, text: '28', crit: true, anchorY: 348, name: 'HOODED UMBRA', nameX: 648, nameY: 466, t: 0.78, dur: 0.85 }, // crit anchored on foe, name below
     ];
   } else if (shot === 'explore') {
-    // SMALL 1: exploration proof — floor map (key V), room-to-room loop:
-    // 6 rooms walked warm, next room's foes previewed, stair ahead,
-    // bell-debt waiting below. Same run state as the cover.
+    // SMALL 1: full-arc ledger (key L) — 9-floor spine, grade, tallies,
+    // next gated door priced. Same run state as the cover.
     state.floor = 5; state.rooms = generateFloor(5, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
     state.bell = 7; state.scraps = 17; state.bellDebt = 2;
     state.hero.x = 408; state.hero.y = 430; state.hero.hp = 62;
     state.inventory = ['scrap-purse', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
-    state.mapOpen = true;
+    state.ledgerOpen = true;
     state.monsters = [M(2, 252, 462, 0.8, 0.4), M(4, 632, 388, 0.4, 0.8)];
     state.monsters[1].frozen = 0.9;
   } else if (shot === 'upgrade') {
@@ -217,7 +216,7 @@ function poseShot(state, shot) {
     state.monsters = [M(0, 252, 400, 0.7, 0.8)]; state.monsters[0].frozen = 0.9; // toll-frozen minion
     state.loot = [loot(636, 524, 'heart')];
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 250, color: '#aee9ff', t: 0.13, dur: 0.26 };
-    state.fx = [{ kind: 'dmg', x: 548, y: 238, text: '28', crit: true, t: 0.7, dur: 0.85 }];
+    state.fx = [{ kind: 'dmg', x: 736, y: 262, text: '28', crit: true, anchorY: 300, t: 0.7, dur: 0.85 }];
   }
   return state;
 }
@@ -243,6 +242,7 @@ addEventListener('keydown', e => {
     state.chooseRelics = [state.nextRelic, relicForRoom(state.floor, state.roomIndex + 3, state.seed),
                           relicForRoom(state.floor, state.roomIndex + 7, state.seed)]; }
   if (e.code === 'KeyV') state.mapOpen = !state.mapOpen;
+  if (e.code === 'KeyL') state.ledgerOpen = !state.ledgerOpen;
   if (e.code === 'KeyM') say(state, toggleMute() ? 'Muted' : 'Sound on');
   if (e.code === 'KeyR') { state = newState(seedFromUrl()); state.started = true; }
 });
@@ -355,6 +355,7 @@ function draw() {
   drawMonsters(ctx, state, time);
   drawSwing(ctx, state);
   drawHero(ctx, state, time);
+  drawPlayerMarker(ctx, state, time);
   for (const b of state.bolts) {
     ctx.fillStyle = '#b794ff'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); ctx.stroke();
@@ -365,14 +366,17 @@ function draw() {
   drawDarkness(ctx, state, time);
   drawPullRing(ctx, state); // gear ring reads above the dark, in-world
   drawDamageNumbers(ctx, state);
+  drawTelegraph(ctx, state);
   drawLootLabels(ctx, state, time);
   // priced door tags above the darkness: the decision always pops
   // tags sit over their doors: the priced choice where it acts
   const nextRoom = state.rooms[state.roomIndex + 1];
-  drawDoorTag(ctx, 852, 240, priceLoudDoor(state.nextRelic),
+  // polish15 toast lane: priced pair in one lane under the top bar,
+  // zero play-area overlap (quiet left, gated loud right)
+  if (!state.warden) drawDoorTag(ctx, 812, 142, priceLoudDoor(state.nextRelic),
     Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
-  drawDoorTag(ctx, 14, 396, priceQuietDoor(state.floor),
+  drawDoorTag(ctx, 14, 142, priceQuietDoor(state.floor),
     Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
   // HUD plates above darkness, same anchors every shot
@@ -385,6 +389,7 @@ function draw() {
   drawHotbar(ctx, state); // polish4: caption+scale strip cut, scene owns frame
   drawAimReticle(ctx, state); // reticle in stills too: aim connecting is proof
   drawGearScreen(ctx, state);
+  drawRunLedger(ctx, state);
   drawFloorMap(ctx, state, time);
   if (state.won) drawEscapeCard(ctx, state);
   if (state.wakeBanner > 0) {
@@ -450,7 +455,7 @@ function drawTitle() {
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 24px system-ui, sans-serif';
   ctx.fillText('WASD move · mouse aim · click attack · Shift dash', 512, 412);
-  ctx.fillText('E priced door / stair · F heal 10 · G silence -1 ring for 12 scraps', 512, 448);
+  ctx.fillText('E priced door / stair · F heal 10 · G silence -1 ring · V map · L ledger', 512, 448);
   ctx.fillStyle = '#ffdf9e';
   ctx.font = '900 32px system-ui, sans-serif';
   ctx.fillText('Click or press Enter to descend', 512, 528);

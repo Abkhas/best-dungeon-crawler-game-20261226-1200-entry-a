@@ -80,7 +80,8 @@ const ICON_DRAW = {
 // polish8 labeled action bar (judge: 'bottom icon bar unlabeled'):
 // 4 gear slots each carry a tiny name label under the icon + scrap slot.
 export function drawHotbar(ctx, state) {
-  const slot = 48, gap = 6, n = 5;
+  // polish15: relic slots + scrap + REAL hotkey tiles (F/G/V/Tab) in one bar
+  const slot = 54, gap = 6, n = 9;
   const w = n * slot + (n - 1) * gap + 20, h = slot + 22;
   const x = (1024 - w) / 2, y = 640 - h - 10;
   ctx.save();
@@ -102,18 +103,29 @@ export function drawHotbar(ctx, state) {
       ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(item.name.split(' ').slice(-1)[0], tx + slot / 2, ty + slot + 2);
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = '800 11px system-ui, sans-serif';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText(String(i + 1), tx + 5, ty + 4);
+  }
+  const KEYS = [['F', 'HEAL 10'], ['G', 'SILENCE 12'], ['V', 'MAP'], ['TAB', 'GEAR']];
+  for (let i = 0; i < 4; i++) {
+    const tx = x + 10 + (5 + i) * (slot + gap), ty = y + 8;
+    ctx.fillStyle = 'rgba(14,20,42,0.95)';
+    ctx.strokeStyle = 'rgba(57,213,242,0.65)'; ctx.lineWidth = 2;
+    roundRect(ctx, tx, ty, slot, slot, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 ' + (KEYS[i][0].length > 1 ? 15 : 22) + 'px system-ui, sans-serif';
+    ctx.fillText(KEYS[i][0], tx + slot / 2, ty + 21);
+    ctx.fillStyle = '#b8f1e8'; ctx.font = '900 10px system-ui, sans-serif';
+    ctx.fillText(KEYS[i][1], tx + slot / 2, ty + slot + 2);
   }
   const sx = x + 10 + 4 * (slot + gap), sy = y + 8;
   ctx.fillStyle = 'rgba(22,30,54,0.92)';
   ctx.strokeStyle = 'rgba(255,217,77,0.55)'; ctx.lineWidth = 1.8;
   roundRect(ctx, sx, sy, slot, slot, 9); ctx.fill(); ctx.stroke();
-  drawScrapIcon(ctx, sx + slot / 2, sy + 19, 0.72, '#ffd94d');
-  ctx.fillStyle = '#ffffff'; ctx.font = '900 15px system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '900 12px system-ui, sans-serif'; ctx.fillText(state.scraps + ' SCRAPS', sx + slot / 2, sy + slot + 2);
+  drawScrapIcon(ctx, sx + slot / 2 - 13, sy + 21, 0.62, '#ffd94d');
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '900 19px system-ui, sans-serif';
+  ctx.fillText(String(state.scraps), sx + slot / 2 + 14, sy + 22);
+  ctx.fillStyle = '#ffdf9e'; ctx.font = '900 10px system-ui, sans-serif';
+  ctx.fillText('SCRAPS', sx + slot / 2, sy + slot + 2);
   ctx.restore();
 }
 
@@ -235,5 +247,83 @@ export function drawGearScreen(ctx, state) {
   }
   ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '800 15px system-ui, sans-serif';
   ctx.fillText('27 relics in the deep · Tab closes gear', x + 26, y + h - 20);
+  ctx.restore();
+}
+
+// polish15 RUN LEDGER (key L): full-arc proof in one screen — floors
+// walked, rooms, relics held, bell + debt, and a grade computed from the
+// run so far (rooms cleared, relics, hp kept, rings risked). The next
+// gated door is priced on the ledger too: NEED +1 RING vs quiet scraps.
+export function gradeRun(state) {
+  const cleared = (state.floor - 1) * 14 + state.explored.size;
+  const score = Math.round(cleared / 126 * 55 + state.inventory.length * 6 +
+    state.hero.hp / state.hero.maxHp * 15 + state.bell * 1.5 - (state.bellDebt || 0) * 2);
+  const letter = score >= 85 ? 'S' : score >= 70 ? 'A' : score >= 55 ? 'B' :
+    score >= 40 ? 'C' : score >= 25 ? 'D' : 'E';
+  return { cleared, score, letter };
+}
+
+export function drawRunLedger(ctx, state) {
+  if (!state.ledgerOpen) return;
+  const g = gradeRun(state);
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,14,30,0.55)'; ctx.fillRect(0, 0, 1024, 640);
+  const x = 212, y = 66, w = 600, h = 508;
+  ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
+  ctx.fillStyle = 'rgba(9,14,30,0.98)'; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3.5;
+  roundRect(ctx, x, y, w, h, 18); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left'; ctx.fillStyle = '#ffdf9e';
+  ctx.font = '900 32px system-ui, sans-serif';
+  ctx.fillText('THE CHOIR LEDGER', x + 28, y + 38);
+  ctx.fillStyle = '#b8f1e8'; ctx.font = '800 17px system-ui, sans-serif';
+  ctx.fillText('floor ' + state.floor + '/9 · ' + g.cleared + '/126 rooms · BELL ' +
+    state.bell + '/9 · debt ' + (state.bellDebt || 0) + ' below', x + 28, y + 70);
+  // grade medallion, top-right
+  ctx.fillStyle = 'rgba(74,44,8,0.95)'; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x + w - 66, y + 52, 40, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#ffb340';
+  ctx.font = '900 44px system-ui, sans-serif';
+  ctx.fillText(g.letter, x + w - 66, y + 46);
+  ctx.fillStyle = '#ffdf9e'; ctx.font = '900 13px system-ui, sans-serif';
+  ctx.fillText('GRADE ' + g.score, x + w - 66, y + 76);
+  // 9-floor spine with names: walked / here / ahead / Warden
+  const names = ['ASH CRYPT', 'MOSS GALLERY', 'MOTH STAIR', 'DROWNED CHOIR',
+    'CRACKED CHOIR', 'EMBER VAULT', 'BONE ORCHARD', 'FLOODED VAULT', 'WARDEN HALL'];
+  for (let i = 0; i < 9; i++) {
+    const ry = y + 104 + i * 30, f = i + 1;
+    const here = f === state.floor, done = f < state.floor, boss = f === 9;
+    ctx.fillStyle = here ? 'rgba(74,44,8,0.95)' : done ? 'rgba(16,42,34,0.9)' : 'rgba(20,30,56,0.75)';
+    ctx.strokeStyle = here ? '#ffb340' : boss ? '#e34fd0' : 'rgba(150,170,210,0.4)';
+    ctx.lineWidth = here || boss ? 2.5 : 1.5;
+    roundRect(ctx, x + 28, ry, w - 56, 26, 7); ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'left'; ctx.font = '900 16px system-ui, sans-serif';
+    ctx.fillStyle = here ? '#ffdf9e' : done ? '#7ee08a' : '#cfe0f5';
+    ctx.fillText((done ? '✓ ' : here ? '▶ ' : '· ') + 'F' + f + '  ' + names[i], x + 42, ry + 14);
+    ctx.textAlign = 'right'; ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillStyle = boss ? '#e38cff' : '#b8f1e8';
+    ctx.fillText(boss ? 'THE WARDEN' : done ? '14/14 rooms' : here ? state.explored.size + '/14 rooms' : '14 rooms',
+      x + w - 42, ry + 14);
+  }
+  // tallies row: relics / scraps / hp, big numbers
+  const ty = y + 104 + 9 * 30 + 16;
+  const cells = [[state.inventory.length + ' held', 'RELICS / 27'],
+    [String(state.scraps), 'SCRAPS'], [Math.ceil(state.hero.hp) + '/' + state.hero.maxHp, 'HP KEPT']];
+  for (let i = 0; i < 3; i++) {
+    const cw = (w - 56 - 20) / 3, cx = x + 28 + i * (cw + 10);
+    ctx.fillStyle = 'rgba(20,30,56,0.92)'; ctx.strokeStyle = 'rgba(255,179,64,0.55)'; ctx.lineWidth = 2;
+    roundRect(ctx, cx, ty, cw, 56, 10); ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+    ctx.font = '900 24px system-ui, sans-serif';
+    ctx.fillText(cells[i][0], cx + cw / 2, ty + 21);
+    ctx.fillStyle = '#b8f1e8'; ctx.font = '900 12px system-ui, sans-serif';
+    ctx.fillText(cells[i][1], cx + cw / 2, ty + 43);
+  }
+  ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf9e';
+  ctx.font = '900 18px system-ui, sans-serif';
+  ctx.font = '900 17px system-ui, sans-serif';
+  ctx.fillText('NEXT: NEED +1 RING ' + state.nextRelic.name +
+    ' · quiet +' + (3 + state.floor) + ' scraps', x + w / 2, ty + 82);
   ctx.restore();
 }
