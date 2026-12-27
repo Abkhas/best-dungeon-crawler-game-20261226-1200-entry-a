@@ -1,7 +1,4 @@
-// door-choice.js — every room offers the same priced decision, readable in
-// a still: a LOUD door (relic beyond, +1 ring toward the Warden) and a
-// QUIET door (scraps, no ring). Tags are icon-first plates >=150x56 so the
-// icon+number survives at 384 wide even when the words die.
+// door-choice.js — LOUD door (relic, +1 ring) vs QUIET door (scraps).
 import { roundRect } from './bell-counter.js';
 
 export const SILENCE_COST_SCRAPS = 12;

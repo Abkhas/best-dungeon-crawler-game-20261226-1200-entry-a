@@ -1,7 +1,5 @@
-// hero-combat.js — snappy movement that reads clearly: WASD/arrows at
-// 235 px/s, mouse aim, click/space swing toward the cursor, Shift dash
-// with i-frames. The hero is the only warm figure in an ink-blue room:
-// amber cloak, near-white core, black outline, lantern in the off hand.
+// hero-combat.js — WASD 235px/s, mouse aim, swing, Shift dash i-frames;
+// amber-cloaked hero, lantern in off hand.
 import { HERO_SPEED_PX_S } from './bell-counter.js';
 import { currentSwing, frostCone, emberArc, scrapMagnet } from './gear-changes-fight.js';
 
@@ -69,8 +67,8 @@ export function drawHero(ctx, state, time) {
   const swingP = hero.swingT > 0 ? 1 - hero.swingT / 0.26 : 0;
   ctx.save();
   ctx.translate(hero.x, hero.y + bob);
-  ctx.scale(1.42, 1.42); // polish19: hero enlarged after declutter freed the frame
-  ctx.fillStyle = 'rgba(0,0,0,0.66)'; // polish8 ground ellipse + long SE cast shadow
+  ctx.scale(1.42, 1.42);
+  ctx.fillStyle = 'rgba(0,0,0,0.66)';
   ctx.beginPath(); ctx.ellipse(10, 57, 54, 14, 0.1, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(0,0,0,0.36)';
   ctx.beginPath(); ctx.moveTo(-34, 54); ctx.lineTo(44, 54); ctx.lineTo(128, 92); ctx.lineTo(8, 92); ctx.closePath(); ctx.fill();

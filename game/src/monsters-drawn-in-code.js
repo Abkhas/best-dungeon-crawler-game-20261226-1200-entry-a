@@ -1,17 +1,17 @@
-// monsters-drawn-in-code.js — all sprites drawn in code, no external
-// assets. 5 kinds, painterly gradient-shaded bodies (lit crown, shaded
-// skirt, torch rim), distinct silhouette + scale, thin HP bars, hit flash,
-// frozen shell when slowed. No intent badges — decluttered combat.
+// monsters-drawn-in-code.js — 12 kinds drawn in code over 5 archetypes,
+// gradient bodies, bronze clapper bell on every foe (one bell-metal
+// family), shadow veil + crescent on shades outside the lantern pool.
 
+import { isShadowed } from './gear-changes-fight.js';
 export function drawMonsters(ctx, state, time) {
   const sorted = [...state.monsters].sort((a, b) => a.y - b.y);
   for (const m of sorted) {
     if (m.hp <= 0) continue;
     ctx.save();
     ctx.translate(m.x, m.y + Math.sin(time * 5 + m.phase) * 3);
-    ctx.scale(1.46, 1.46); // polish19: foes enlarged with the hero
+    ctx.scale(1.46, 1.46);
     if (m.flash > 0.25) ctx.rotate(0.16); // knockback recoil pose
-    ctx.fillStyle = 'rgba(0,0,0,0.62)'; // polish8 ground ellipse + long SE cast shadow (NW torch)
+    ctx.fillStyle = 'rgba(0,0,0,0.62)';
     ctx.beginPath(); ctx.ellipse(m.kind.r * 0.3, m.kind.r * 1.02, m.kind.r * 1.18, 12, 0.1, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.34)';
     ctx.beginPath(); ctx.moveTo(-m.kind.r * 0.5, m.kind.r * 0.95); ctx.lineTo(m.kind.r * 0.9, m.kind.r * 0.95);
@@ -34,7 +34,24 @@ export function drawMonsters(ctx, state, time) {
       body = bg;
     }
     ({ swarm: drawSwarm, caster: drawCaster, brute: drawBrute,
-       lunger: drawLunger, stalker: drawStalker })[m.kind.id](ctx, m, body, time);
+       lunger: drawLunger, stalker: drawStalker })[m.kind.art](ctx, m, body, time);
+    { // cast-bronze clapper bell at the throat: every foe is bell-metal kin
+      const by = m.kind.r * 0.52;
+      ctx.fillStyle = '#c9862e'; ctx.strokeStyle = '#140a06'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-9, by + 8); ctx.quadraticCurveTo(-8, by - 8, 0, by - 10);
+      ctx.quadraticCurveTo(8, by - 8, 9, by + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#5a3a10'; ctx.beginPath(); ctx.arc(0, by + 11, 3.4, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,240,200,0.8)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(-3, by - 2, 5, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+    }
+    if (isShadowed(state, m) && !(m.frozen > 0)) { // in shadow: veil + crescent, half damage
+      ctx.fillStyle = 'rgba(16,14,44,0.34)';
+      ctx.beginPath(); ctx.ellipse(0, -4, m.kind.r * 1.12, m.kind.r * 1.28, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#cfd8ff';
+      ctx.beginPath(); ctx.arc(m.kind.r * 0.72, -m.kind.r - 16, 11, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(30,26,64,0.95)';
+      ctx.beginPath(); ctx.arc(m.kind.r * 0.72 + 6, -m.kind.r - 19, 9.5, 0, 7); ctx.fill();
+    }
     for (let i = 0; i < 18; i++) {
       const a2 = i * 2.399, rr2 = m.kind.r * (0.25 + (i * 37 % 60) / 100);
       ctx.fillStyle = i % 2 ? 'rgba(255,240,215,0.13)' : 'rgba(8,6,14,0.20)';
@@ -42,7 +59,7 @@ export function drawMonsters(ctx, state, time) {
       ctx.ellipse(Math.cos(a2) * rr2, -4 + Math.sin(a2) * rr2 * 0.92, 4.2, 2.6, a2, 0, 7);
       ctx.fill();
     }
-    ctx.strokeStyle = 'rgba(255,214,150,0.98)'; ctx.lineWidth = 5.5; // polish8 rim light ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,214,150,0.98)'; ctx.lineWidth = 5.5;
     ctx.beginPath(); ctx.arc(0, -4, m.kind.r * 0.94, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke();
     ctx.fillStyle = 'rgba(255,240,215,0.34)';
     ctx.beginPath(); ctx.ellipse(-m.kind.r * 0.34, -m.kind.r * 0.58, m.kind.r * 0.36, m.kind.r * 0.2, -0.6, 0, 7); ctx.fill();

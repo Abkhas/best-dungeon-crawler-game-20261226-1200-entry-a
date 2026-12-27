@@ -1,17 +1,17 @@
-// hud-health-inventory.js — slim HP plate + named hotbar + caption +
-// ledger; HP numerals >=32px +
-// 8-segment bar whose missing segments match the numbers; inventory
-// (744,548) 4 tiles 60x60 icons only, newest gear amber glow + raised rim,
-// scrap count with the same gear icon as floor loot labels.
+// hud-health-inventory.js — HP plate (DEBT merged), 6-tile hotbar (swing
+// verb + scraps + keys; passives live on the gear screen), gear screen
+// with numeric deltas, choir ledger, computed scale footer.
 import { roundRect } from './bell-counter.js';
 import { drawScrapIcon, drawBellIcon } from './door-choice.js';
 import { FLOORS, TOTAL_ROOMS, FLOOR_NAMES, ROOMS_PER_FLOOR } from './floor-rooms.js';
 import { RELIC_COUNT, SWING_REWRITES } from './relic-table.js';
+import { MONSTER_KIND_COUNT, MONSTER_KINDS } from './monster-ai.js';
+import { SWINGS, currentSwing } from './gear-changes-fight.js';
 
 export function drawHealthPlate(ctx, state) {
   const x = 806, y = 10, w = 206, hero = state.hero;
   const debt = state.bellDebt || 0;
-  const h = debt > 0 ? 80 : 56; // polish19: DEBT merged into HP plate
+  const h = debt > 0 ? 80 : 56;
   ctx.save();
   ctx.fillStyle = 'rgba(34,20,12,0.95)'; // bronze plate
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
@@ -84,16 +84,16 @@ const ICON_DRAW = {
 };
 
 export function drawHotbar(ctx, state) {
-  const slot = 50, gap = 6, n = 9; // polish19 declutter
+  const slot = 56, gap = 7, n = 6;
   const w = n * slot + (n - 1) * gap + 20, h = slot + 22;
   const x = (1024 - w) / 2, y = 640 - h - 40; // footer counts strip below
   ctx.save();
   ctx.fillStyle = 'rgba(30,18,10,0.90)'; // bronze plate
   ctx.strokeStyle = 'rgba(255,223,158,0.5)'; ctx.lineWidth = 2;
   roundRect(ctx, x, y, w, h, 12); ctx.fill(); ctx.stroke();
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 1; i++) { // only the swing-rewrite tile; passives on gear screen
     const tx = x + 10 + i * (slot + gap), ty = y + 8;
-    const item = state.inventory[i];
+    const item = state.inventory.find(r => r.swing) || state.inventory[0];
     const active = !!(item && item.swing);
     ctx.fillStyle = active ? 'rgba(74,44,8,0.95)' : 'rgba(22,30,54,0.92)';
     ctx.strokeStyle = active ? '#ffb340' : 'rgba(184,241,232,0.4)';
@@ -114,7 +114,7 @@ export function drawHotbar(ctx, state) {
   }
   const KEYS = [['F', 'HEAL 10'], ['G', 'SILENCE 12'], ['V', 'MAP'], ['TAB', 'GEAR']];
   for (let i = 0; i < 4; i++) {
-    const tx = x + 10 + (5 + i) * (slot + gap), ty = y + 8;
+    const tx = x + 10 + (2 + i) * (slot + gap), ty = y + 8;
     ctx.fillStyle = 'rgba(14,20,42,0.95)';
     ctx.strokeStyle = 'rgba(57,213,242,0.65)'; ctx.lineWidth = 2;
     roundRect(ctx, tx, ty, slot, slot, 9); ctx.fill(); ctx.stroke();
@@ -124,7 +124,7 @@ export function drawHotbar(ctx, state) {
     ctx.fillStyle = '#b8f1e8'; ctx.font = '900 10px system-ui, sans-serif';
     ctx.fillText(KEYS[i][1], tx + slot / 2, ty + slot + 2);
   }
-  const sx = x + 10 + 4 * (slot + gap), sy = y + 8;
+  const sx = x + 10 + 1 * (slot + gap), sy = y + 8;
   ctx.fillStyle = 'rgba(22,30,54,0.92)';
   ctx.strokeStyle = 'rgba(255,217,77,0.55)'; ctx.lineWidth = 1.8;
   roundRect(ctx, sx, sy, slot, slot, 9); ctx.fill(); ctx.stroke();
@@ -134,18 +134,6 @@ export function drawHotbar(ctx, state) {
   ctx.fillText(String(state.scraps), sx + slot / 2 + 14, sy + 22);
   ctx.fillStyle = '#ffdf9e'; ctx.font = '900 10px system-ui, sans-serif';
   ctx.fillText('SCRAPS', sx + slot / 2, sy + slot + 2);
-  ctx.restore();
-}
-
-export function drawCaption(ctx) {
-  ctx.save();
-  ctx.fillStyle = 'rgba(5,8,20,0.72)';
-  roundRect(ctx, 14, 528, 196, 48, 10); ctx.fill();
-  ctx.fillStyle = '#ffdf9e';
-  ctx.font = 'italic 800 16px system-ui, sans-serif';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('Every ring you take', 24, 543);
-  ctx.fillText('wakes the Warden.', 24, 563);
   ctx.restore();
 }
 
@@ -173,7 +161,7 @@ export function drawScaleStrip(ctx) {
   ctx.fillRect(0, y, 1024, 3);
   const parts = [[String(FLOORS), ' NAMED FLOORS · '], [String(TOTAL_ROOMS), ' ROOMS · '],
                  [String(RELIC_COUNT), ' RELICS · '], [String(SWING_REWRITES), ' SWING-REWRITES · '],
-                 ['5', ' FOES + '], ['WARDEN', '']];
+                 [String(MONSTER_KIND_COUNT), ' FOES + '], ['WARDEN', '']];
   ctx.font = '900 21px system-ui, sans-serif';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   let total = 0;
@@ -213,14 +201,14 @@ export function drawGearScreen(ctx, state) {
   ctx.fillStyle = '#ffffff'; ctx.font = '900 19px system-ui, sans-serif';
   ctx.fillText('EQUIPPED RELICS', x + 26, y + 108);
   for (let i = 0; i < 4; i++) {
-    const ry = y + 124 + i * 48, item = state.inventory[i];
+    const ry = y + 120 + i * 44, item = state.inventory[i];
     ctx.fillStyle = item && item.swing ? 'rgba(58,36,3,0.95)' : 'rgba(20,30,56,0.9)';
     ctx.strokeStyle = item && item.swing ? '#ffb340' : 'rgba(184,241,232,0.4)';
     ctx.lineWidth = item && item.swing ? 3 : 2;
-    roundRect(ctx, x + 26, ry, w - 52, 44, 10); ctx.fill(); ctx.stroke();
+    roundRect(ctx, x + 26, ry, w - 52, 40, 10); ctx.fill(); ctx.stroke();
     if (item) {
       if (ICON_DRAW[item.icon]) { ctx.save(); ctx.translate(x + 56, ry + 22); ctx.scale(0.85, 0.85); ICON_DRAW[item.icon](ctx, 0, 0); ctx.restore(); }
-      ctx.fillStyle = '#ffffff'; ctx.font = '900 20px system-ui, sans-serif';
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 18px system-ui, sans-serif';
       ctx.fillText(item.name + (item.swing ? '  ★' : ''), x + 88, ry + 22);
       ctx.fillStyle = '#b8f1e8'; ctx.font = '800 16px system-ui, sans-serif';
       ctx.textAlign = 'right'; ctx.fillText(item.blurb, x + w - 42, ry + 22); ctx.textAlign = 'left';
@@ -229,24 +217,29 @@ export function drawGearScreen(ctx, state) {
       ctx.fillText('empty slot', x + 88, ry + 22);
     }
   }
-  const cy = y + 124 + 4 * 48 + 12;
+  const cy = y + 120 + 4 * 44 + 14;
   ctx.fillStyle = '#7ee08a'; ctx.font = '900 21px system-ui, sans-serif';
   ctx.fillText('CHOOSE 1 UPGRADE', x + 26, cy);
   const choices = state.chooseRelics || [];
   for (let i = 0; i < choices.length; i++) {
     const cw = (w - 52 - 20) / 3, cx = x + 26 + i * (cw + 10);
     ctx.fillStyle = 'rgba(16,42,34,0.95)'; ctx.strokeStyle = '#7ee08a'; ctx.lineWidth = 2.5;
-    roundRect(ctx, cx, cy + 16, cw, 84, 12); ctx.fill(); ctx.stroke();
-    if (ICON_DRAW[choices[i].icon]) { ctx.save(); ctx.translate(cx + cw / 2, cy + 40); ctx.scale(0.9, 0.9); ICON_DRAW[choices[i].icon](ctx, 0, 0); ctx.restore(); }
+    roundRect(ctx, cx, cy + 14, cw, 100, 12); ctx.fill(); ctx.stroke();
+    if (ICON_DRAW[choices[i].icon]) { ctx.save(); ctx.translate(cx + cw / 2, cy + 36); ctx.scale(0.9, 0.9); ICON_DRAW[choices[i].icon](ctx, 0, 0); ctx.restore(); }
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff'; ctx.font = '900 16px system-ui, sans-serif';
-    ctx.fillText(choices[i].name, cx + cw / 2, cy + 70);
+    ctx.fillText(choices[i].name, cx + cw / 2, cy + 64);
     ctx.fillStyle = '#b8f1e8'; ctx.font = '800 14px system-ui, sans-serif';
-    ctx.fillText(choices[i].tag, cx + cw / 2, cy + 88);
+    ctx.fillText(choices[i].tag, cx + cw / 2, cy + 82);
+    const cur = currentSwing(state), nxt = choices[i].swing ? SWINGS[choices[i].swing] : null;
+    const delta = nxt ? 'DMG ' + cur.dmg + '\u2192' + nxt.dmg + ' · reach ' + nxt.reach
+      : choices[i].id === 'second-bell' ? 'pause 0s\u21924s at BELL 9/9' : choices[i].blurb;
+    ctx.fillStyle = '#7ee08a'; ctx.font = '900 12.5px system-ui, sans-serif';
+    ctx.fillText(delta, cx + cw / 2, cy + 100);
     ctx.textAlign = 'left';
   }
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '800 15px system-ui, sans-serif';
-  ctx.fillText(RELIC_COUNT + ' relics in the deep · Tab closes gear', x + 26, y + h - 20);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '800 13px system-ui, sans-serif';
+  ctx.fillText(MONSTER_KIND_COUNT + ' foes incl. Deaf Cantor · Bronze Vest · Ringer Acolyte · Snuffer Shade', x + 26, y + h - 14);
   ctx.restore();
 }
 

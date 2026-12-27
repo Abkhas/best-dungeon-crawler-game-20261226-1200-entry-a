@@ -1,6 +1,5 @@
-// hit-feedback.js — attacks land where aimed and a still proves it:
-// swing shape toward the cursor, impact star on contact, damage numbers
-// >=28px, hit flash, knockback offset, aim reticle on the aim line.
+// hit-feedback.js — swing shape, impact star, damage numbers, reticle,
+// telegraph chip with live TOLL stack pips.
 export function drawSwing(ctx, state) {
   const hero = state.hero, s = state.swingFx;
   if (!s || s.t <= 0) return;
@@ -143,7 +142,7 @@ export function drawAimReticle(ctx, state) {
   ctx.strokeStyle = 'rgba(110,225,255,0.95)'; ctx.lineWidth = 3.5;
   ctx.beginPath(); ctx.moveTo(h.x + 34, h.y - 18); ctx.lineTo(x, y); ctx.stroke();
   ctx.setLineDash([]);
-  const r = 34, c = 14; // polish19 smaller brackets, less pile on the foe
+  const r = 34, c = 14;
   for (const [lw, col] of [[9, 'rgba(6,30,44,0.9)'], [5, '#39d5f2']]) {
     ctx.strokeStyle = col; ctx.lineWidth = lw;
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
@@ -185,10 +184,13 @@ export function drawTelegraph(ctx, state) {
   ctx.fillStyle = '#ffffff'; ctx.font = '900 17px system-ui, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(secs.toFixed(1), m.x, m.y - m.kind.r - 33);
-  const label = verb + ' -' + m.kind.dmg + ' · SHIFT dodge \u2192 +1 TOLL'; // polish19 short chip; take-it DEBT priced on HP plate + map small
-  ctx.font = '900 16px system-ui, sans-serif';
+  const charge = state.tollCharge || 0; // live stack: pips + next-swing value
+  const pips = '\u25cf'.repeat(charge) + '\u25cb'.repeat(3 - charge);
+  const label = verb + ' -' + m.kind.dmg + ' · SHIFT dodge +1 TOLL ' + pips +
+    (charge > 0 ? ' +' + 6 * charge + ' SWING' : '');
+  ctx.font = '900 15px system-ui, sans-serif';
   const w = ctx.measureText(label).width + 26;
-  const x = 14, y = 146; // polish19: chip in the open band under the minimap, off the monsters
+  const x = 14, y = 146;
   ctx.fillStyle = 'rgba(28,8,10,0.94)'; ctx.strokeStyle = '#ff5f4d'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.roundRect(x, y, w, 34, 9); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffd9d2'; ctx.fillText(label, x + w / 2, y + 18);

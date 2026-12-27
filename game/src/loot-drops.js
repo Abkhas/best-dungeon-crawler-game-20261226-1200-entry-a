@@ -1,7 +1,4 @@
-// loot-drops.js — loot on the floor that reads as loot at a glance:
-// >=44px pieces, black outline, off-palette glint, floating label whose
-// icon matches the inventory slot it will light. Scraps matter: H buys
-// a heal for 10, so the quiet door is a real choice, not a fake one.
+// loot-drops.js — floor loot with matching icons; scraps buy heal/silence.
 import { drawScrapIcon, drawBellIcon } from './door-choice.js';
 
 export const HEAL_COST_SCRAPS = 10;

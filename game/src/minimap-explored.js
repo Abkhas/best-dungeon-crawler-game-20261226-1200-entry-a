@@ -1,17 +1,14 @@
-// minimap-explored.js — REAL explored minimap: current floor as a room-node
-// graph (14 typed room nodes joined by corridors, branching layout),
-// explored lit teal, current amber, NEXT room magenta-ringed with its foe
-// count, stair cyan, Warden boss magenta-eyed; floor name, NEXT DOOR
-// contents line (foes + relic + ring price vs quiet scraps), 21-floor
-// spine. Caption FLOOR x/21, n/294.
+// minimap-explored.js — explored room-node minimap + NEXT door preview
+// (foe count, relic, ring price vs quiet scraps); full map names the
+// next room's actual foes. Spine/42-RELICS cut polish20 (footer carries).
 import { roundRect } from './bell-counter.js';
 import { FLOORS, ROOMS_PER_FLOOR, TOTAL_ROOMS, FLOOR_NAMES } from './floor-rooms.js';
-import { RELIC_COUNT } from './relic-table.js';
+import { roomFoeKinds } from './monster-ai.js';
 
 const LAYOUT = [[0,1],[1,1],[2,1],[2,0],[3,0],[4,0],[4,1],[5,1],[5,2],[6,2],[7,2],[7,1],[8,1],[8,0]];
 
 export function drawMinimap(ctx, state, time) {
-  const x = 12, y = 10, w = 306, h = 126; // polish19 declutter: plate shrunk, playfield share up
+  const x = 12, y = 10, w = 306, h = 106;
   const cleared = (state.floor - 1) * ROOMS_PER_FLOOR + state.explored.size;
   ctx.save();
   const pg = ctx.createLinearGradient(x, y, x + w, y + h);
@@ -23,10 +20,7 @@ export function drawMinimap(ctx, state, time) {
   ctx.fillText('FLOOR ' + state.floor + '/' + FLOORS + ' · ' + cleared + '/' + TOTAL_ROOMS + ' ROOMS', x + 12, y + 17);
   ctx.fillStyle = '#ffdf9e'; ctx.font = '900 13px system-ui, sans-serif';
   ctx.fillText(FLOOR_NAMES[state.floor - 1], x + 12, y + 36);
-  ctx.fillStyle = '#b8f1e8'; ctx.textAlign = 'right';
-  ctx.fillText(RELIC_COUNT + ' RELICS', x + w - 12, y + 36);
-  ctx.textAlign = 'left';
-  const gx = x + 14, gy = y + 44, cw = 31, ch = 16, rw = 25, rh = 13;
+  const gx = x + 14, gy = y + 42, cw = 31, ch = 17, rw = 26, rh = 14;
   const pos = i => [gx + LAYOUT[i][0] * cw, gy + LAYOUT[i][1] * ch];
   for (let i = 0; i < ROOMS_PER_FLOOR - 1; i++) {
     const [ax, ay] = pos(i), [bx, by] = pos(i + 1);
@@ -63,19 +57,7 @@ export function drawMinimap(ctx, state, time) {
     ? 'NEXT: ' + nextRoom.monsterCount + ' FOES · ' + state.nextRelic.name + ' +1 RING / +' +
       (3 + state.floor) + ' SCRAPS'
     : 'STAIR EAST — descend to ' + (FLOOR_NAMES[state.floor] || 'ESCAPE'),
-    x + 12, y + h - 27);
-  const sy = y + h - 11, sw = (w - 24 - (FLOORS - 1) * 2) / FLOORS;
-  for (let f = 1; f <= FLOORS; f++) {
-    const sx = x + 12 + (f - 1) * (sw + 2);
-    ctx.fillStyle = f < state.floor ? '#2e8a72' : f === state.floor ? '#ffb340' : f === FLOORS ? '#4a1038' : '#2a3658';
-    ctx.strokeStyle = f === FLOORS ? '#e34fd0' : 'rgba(150,170,210,0.5)'; ctx.lineWidth = 1.2;
-    roundRect(ctx, sx, sy - 6, sw, 12, 3); ctx.fill(); ctx.stroke();
-    if (f === state.floor || f === FLOORS || f === 1) {
-      ctx.fillStyle = f === state.floor ? '#3a2403' : '#cfe0f5';
-      ctx.font = '900 9px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(String(f), sx + sw / 2, sy + 0.5); ctx.textAlign = 'left';
-    }
-  }
+    x + 12, y + h - 12);
   ctx.restore();
 }
 
@@ -192,13 +174,15 @@ export function drawFloorMap(ctx, state, time) {
   ctx.strokeStyle = 'rgba(255,179,64,0.8)'; ctx.lineWidth = 2.5;
   roundRect(ctx, 162, 528, 700, 78, 14); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffffff'; ctx.font = '900 21px system-ui, sans-serif';
+  const foeNames = nextRoom ? roomFoeKinds(nextRoom).map(k => k.name) : [];
   ctx.fillText(nextRoom
-    ? 'Next door: ' + nextRoom.monsterCount + ' foes · ' + state.nextRelic.name + ' beyond (+1 ring)'
+    ? 'Next door: ' + foeNames.slice(0, 2).join(', ') + (foeNames.length > 2 ? ' +' + (foeNames.length - 2) : '') +
+      ' · ' + state.nextRelic.name + ' (+1 ring)'
     : 'The stair is east — descend or fall', 512, 556);
   ctx.fillStyle = '#b8f1e8'; ctx.font = '800 17px system-ui, sans-serif';
   const debt = state.bellDebt || 0;
-  ctx.fillText('quiet door +' + (3 + state.floor) + ' scraps, no ring' +
-    (debt > 0 ? ' · DEBT ' + debt + ' AMBUSH WAITING ON F' + Math.min(FLOORS, state.floor + 1) + ' (+30% HP)' : '') +
-    ' · V closes map', 512, 586);
+  ctx.fillText('quiet +' + (3 + state.floor) + ' scraps, no ring' +
+    (debt > 0 ? ' · DEBT ' + debt + ' AMBUSH ON F' + Math.min(FLOORS, state.floor + 1) + ' (+30% HP)' : '') +
+    ' · shades \u00bd dmg in shadow, toll exposes', 512, 586);
   ctx.restore();
 }

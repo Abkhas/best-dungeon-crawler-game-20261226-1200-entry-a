@@ -15,14 +15,16 @@ export function wardenThreshold(bell) { return bell >= BELL_MAX; }
 export function ringBell(state, why) {
   state.bell = Math.min(BELL_MAX, state.bell + 1);
   state.bellFlash = 1;
-  for (const m of state.monsters || []) if (m.hp > 0) m.frozen = Math.max(m.frozen || 0, 1.2);
+  state.tollLightT = 2.5; // toll flare: lantern pool widens, shades exposed
+  for (const m of state.monsters || []) if (m.hp > 0 && m.kind.trait !== 'freezeProof')
+    m.frozen = Math.max(m.frozen || 0, m.kind.trait === 'freezeResist' ? 0.45 : 1.2);
   if (state.bell > 5 && state.bell < BELL_MAX) state.bellDebt = (state.bellDebt || 0) + 1;
   state.lastRingWhy = why;
   return state.bell;
 }
 
 export function drawBellCounter(ctx, state) {
-  const x = 362, y = 10, w = 300, h = 62; // polish19 declutter
+  const x = 362, y = 10, w = 300, h = 62;
   ctx.save();
   ctx.fillStyle = 'rgba(34,20,12,0.97)'; // bronze plate
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
@@ -32,10 +34,10 @@ export function drawBellCounter(ctx, state) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText('BELL ' + state.bell + '/9', x + 16, y + 22);
   ctx.fillStyle = state.bell >= 9 ? '#ffb340' : '#ffdf9e';
-  ctx.font = '900 ' + (state.tollCharge > 0 ? 13 : 16) + 'px system-ui, sans-serif'; // fits clear of pips
+  ctx.font = '900 16px system-ui, sans-serif';
   const left = 9 - state.bell;
   ctx.fillText(state.bell >= 9 ? 'WARDEN AWAKE!' : left + (left === 1 ? ' RING' : ' RINGS') +
-    (state.tollCharge > 0 ? ' TO WAKE HIM \u00b7 TOLL+' + 6 * state.tollCharge : ' TO WAKE THE WARDEN'), x + 18, y + 48);
+    ' TO WAKE HIM', x + 18, y + 48); // TOLL stack lives on the dodge chip
   for (let i = 0; i < 9; i++) {
     const px = x + w - 52 + (i % 3) * 22;
     const py = y + 14 + Math.floor(i / 3) * 19;

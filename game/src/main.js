@@ -1,6 +1,6 @@
 // main.js — BELLDEEP boot + loop. Complete dungeon crawler: explore
 // 21 named floors x 14 rooms (294), 42 relics, choose priced doors (loud relic +1 ring toward
-// BELL 9/9 and the Warden, or quiet scraps), fight 5 monster kinds with
+// BELL 9/9 and the Warden, or quiet scraps), fight 12 monster kinds with
 // gear that rewrites your swing, loot, descend, escape or fall.
 // WASD/arrows move, mouse aim, click/space attack, Shift dash, E door,
 // F heal for 10 scraps, G silence (-1 ring for 12 scraps), P pause, M mute, R restart.
@@ -12,7 +12,7 @@ import { updateHero, swingAttack, drawHero } from './hero-combat.js';
 import { drawRoom, drawDarkness, LOUD_DOOR, QUIET_DOOR } from './render-room.js';
 import { drawMonsters } from './monsters-drawn-in-code.js';
 import { drawMinimap, drawFloorMap } from './minimap-explored.js';
-import { drawHealthPlate, drawHotbar, drawCaption, drawLedger, drawScaleStrip, drawGearScreen, drawRunLedger, gradeRun } from './hud-health-inventory.js';
+import { drawHealthPlate, drawHotbar, drawLedger, drawScaleStrip, drawGearScreen, drawRunLedger, gradeRun } from './hud-health-inventory.js';
 import { drawLoot, drawLootLabels, updateLoot, dropLoot, HEAL_COST_SCRAPS } from './loot-drops.js';
 import { drawSwing, drawImpactStars, drawDamageNumbers, drawAimReticle, drawPullRing, drawPlayerMarker, drawTelegraph } from './hit-feedback.js';
 import { wakeWarden, updateWarden, drawWarden, drawSlamTelegraph, drawWardenHp } from './warden-wakes.js';
@@ -136,26 +136,26 @@ function poseShot(state, shot) {
   if (shot === 'cover') {
     state.floor = 11; state.rooms = generateFloor(11, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
-    state.bell = 7; state.scraps = 17; state.bellDebt = 2; state.tollCharge = 1;
-    state.hero.x = 446; state.hero.y = 428; state.hero.hp = 62; state.hero.swingT = 0.15; // polish19 spread for bigger hero
+    state.bell = 7; state.scraps = 17; state.bellDebt = 2; state.tollCharge = 2;
+    state.hero.x = 446; state.hero.y = 428; state.hero.hp = 62; state.hero.swingT = 0.15;
     state.hero.walkPhase = 2.1;
     state.aim = { x: 672, y: 376 };
     state.hero.aimAngle = Math.atan2(376 - 410, 672 - 446);
-    state.inventory = ['scrap-magnet', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
+    state.inventory = ['frost-bell', 'scrap-magnet', 'lantern-oil', 'iron-heart'].map(relicById);
     state.nextRelic = relicById('frost-bell');
-    state.monsters = [ // polish9 spread on light floor: clear space round each foe
+    state.monsters = [
       M(2, 205, 462, 0.8, 0.82),     // Sump Brute west, SLAM telegraph charged
       M(4, 672, 380, 0.4, 0.8),      // Hooded Umbra TOLL-FROZEN, the one arc target
-      M(3, 798, 492, 0.65, 0.3),     // Thorn Skitter south-east, magnet ring ON it
+      M(9, 798, 492, 0.65, 0.3),     // Snuffer Shade SE, outside lantern pool = in shadow
     ];
     state.pullFx = { x: 798, y: 492 }; // scrap coins stream skitter -> hero
     state.monsters[1].frozen = 0.9; state.monsters[1].flash = 0.3;
-    state.monsters[2].slow = 0.8; state.monsters[2].flash = 0.3;
+    state.monsters[2].flash = 0; // shade veiled by shadow, not slowed
     state.loot = [loot(338, 522, 'scrap', 5), loot(584, 500, 'heart')]; // loot on floor, clear of hotbar
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 638, y: 372, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 672, y: 290, text: '28', crit: true, anchorY: 336, t: 0.78, dur: 0.85 }, // crit clear above foe; foe name moved to gear small (polish19 declutter)
+      { kind: 'dmg', x: 672, y: 290, text: '28', crit: true, anchorY: 336, name: 'SNUFFER \u00b7 IN SHADOW \u00bd DMG', nameX: 852, nameY: 590, t: 0.78, dur: 0.85 },
     ];
   } else if (shot === 'explore') {
     state.floor = 11; state.rooms = generateFloor(11, state.seed);
@@ -302,6 +302,7 @@ function update(dt) {
   state.time += dt;
   state.shake = Math.max(0, state.shake - dt * 26);
   state.messageT = Math.max(0, state.messageT - dt);
+  state.tollLightT = Math.max(0, (state.tollLightT || 0) - dt);
   state.wakeBanner = Math.max(0, state.wakeBanner - dt);
   state.hero.swingT = Math.max(0, state.hero.swingT - dt);
   if (state.swingFx) { state.swingFx.t -= dt; if (state.swingFx.t <= 0) state.swingFx = null; }
@@ -372,7 +373,7 @@ function draw() {
   drawWardenHp(ctx, state);
   drawLedger(ctx, state);
   drawHotbar(ctx, state);
-  drawScaleStrip(ctx); // polish18 footer: real counts under every frame
+  drawScaleStrip(ctx);
   drawAimReticle(ctx, state); // reticle in stills too: aim connecting is proof
   drawGearScreen(ctx, state);
   drawRunLedger(ctx, state);

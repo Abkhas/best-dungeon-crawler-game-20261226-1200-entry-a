@@ -1,7 +1,4 @@
-// warden-wakes.js — at BELL 9/9 the giant bell cracks, a shockwave rolls
-// out, and the Warden (~2.5x a monster, ember eyes) enters through the
-// north-east arch and hunts the hero. The stair becomes escape pressure:
-// descend/escape past it to win, or it (or HP 0) ends the run.
+// warden-wakes.js — BELL 9/9: bell cracks, Warden hunts, stair = escape.
 export function wakeWarden(state) {
   state.warden = { x: 820, y: 235, r: 62, hp: 320, speed: 86, awake: true, enterT: 0 };
   state.shockwave = { x: 530, y: 205, r: 30, t: 1 };

@@ -1,7 +1,5 @@
-// gear-changes-fight.js — gear that visibly rewrites the swing, not +2
-// stat sticks: FROST BELL = freezing cone, EMBER HAMMER = wide burning
-// arc + knockback, SCRAP MAGNET = pull field that chips monsters and
-// drags loot in. Pickup swaps attack shape in the very next frame.
+// gear-changes-fight.js — swing-rewrite gear (frost cone / ember arc /
+// scrap magnet) + the shadow/light interlock every swing obeys.
 export const SWINGS = {
   blade:  { name: 'LANTERN BLADE', shape: 'arc',    reach: 150, arc: 1.7, dmg: 16, color: '#ffdf9e' },
   cone:   { name: 'FROST BELL',    shape: 'cone',   reach: 235, arc: 1.15, dmg: 14, color: '#aee9ff' },
@@ -14,7 +12,25 @@ export function currentSwing(state) {
   return SWINGS[gear ? gear.swing : 'blade'];
 }
 
-export function frostCone(state, angle) { return swingHits(state, angle, SWINGS.cone, m => { m.slow = 1.6; m.frozen = Math.max(m.frozen || 0, 0.9); }); }
+export function frostCone(state, angle) { return swingHits(state, angle, SWINGS.cone, m => {
+  m.slow = 1.6;
+  if (m.kind.trait !== 'freezeProof') // Deaf Cantor hears no toll
+    m.frozen = Math.max(m.frozen || 0, m.kind.trait === 'freezeResist' ? 0.35 : 0.9);
+}); }
+// Lantern pool: light relics widen it, a bell toll flares it +90 for 2.5s.
+// Shadow foes outside it take half damage, cannot be crit, and run faster;
+// inside it they are exposed (full damage, slower). Iso ellipse metric.
+export function lightRadius(state) {
+  const room = state.rooms[state.roomIndex];
+  return room.torchRadius * 0.78 + state.inventory.reduce((s, r) => s + (r.light || 0), 0)
+    + (state.tollLightT > 0 ? 90 : 0);
+}
+export function isShadowed(state, m) {
+  if (m.kind.trait !== 'shadow') return false;
+  const dx = m.x - state.hero.x, dy = (m.y - state.hero.y) / 0.62;
+  m.shadowed = Math.hypot(dx, dy) > lightRadius(state);
+  return m.shadowed;
+}
 export function emberArc(state, angle) {
   return swingHits(state, angle, SWINGS.arc, m => {
     const d = Math.hypot(m.x - state.hero.x, m.y - state.hero.y) || 1;
@@ -43,8 +59,11 @@ function swingHits(state, angle, swing, extra) {
     if (d > swing.reach + m.kind.r) continue;
     let da = Math.abs(((Math.atan2(dy, dx) - angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
     if (swing.shape !== 'magnet' && da > swing.arc / 2 + 0.25) continue;
-    const crit = Math.random() < 0.06 + state.inventory.reduce((s, r) => s + (r.crit || 0), 0);
-    const dmg = Math.round((swing.dmg + bonus) * (crit ? 2 : 1) * (0.9 + Math.random() * 0.25));
+    const shadowed = isShadowed(state, m);
+    const crit = !shadowed && Math.random() < 0.06 + state.inventory.reduce((s, r) => s + (r.crit || 0), 0);
+    let dmg = Math.round((swing.dmg + bonus) * (crit ? 2 : 1) * (0.9 + Math.random() * 0.25));
+    if (shadowed) dmg = Math.max(1, Math.round(dmg / 2)); // shadow halves the swing
+    if (m.kind.trait === 'armored' && !(state.tollCharge > 0)) dmg = Math.max(1, Math.round(dmg / 2)); // Bronze Vest: only a TOLL-charged swing cracks it
     m.hp -= dmg; m.flash = 1; m.stun = Math.max(m.stun, 0.18);
     if (extra) extra(m);
     hits.push({ monster: m, dmg, crit, x: m.x, y: m.y - m.kind.r - 8 });

@@ -1,12 +1,8 @@
-// render-room.js — polish5 iso-leaning torchlit room: diamond isometric
-// terracotta floor tiles with per-tile texture variation, warm brick north
-// wall with extruded pillars, perspective side walls, two braziers with
-// flame pools, hooded statues whose eyes light ring by ring, floor cracks
-// radiating from the bell as it tolls, arched priced doors with stone
-// thickness and light spill, lit Warden arch, shaded bell. Decluttered:
-// no carpet, no rune rings, no bone/crate scatter in the combat space.
+// render-room.js — bright bronze iso room: diamond bell-metal tiles,
+// riveted wall, priced doors, statues, braziers, lantern pool ring.
 import { seededRandom } from './floor-rooms.js';
 import { drawBellIcon } from './door-choice.js';
+import { lightRadius } from './gear-changes-fight.js';
 
 export const LOUD_DOOR = { x: 884, y: 286, w: 104, h: 196 };
 export const QUIET_DOOR = { x: 36, y: 438, w: 104, h: 150 };
@@ -19,7 +15,7 @@ export function drawRoom(ctx, state, time) {
   const B = room.biome;
   const rnd = seededRandom(room.rubbleSeed);
   ctx.fillStyle = B.wallDark; ctx.fillRect(0, 0, 1024, 640);
-  const TW = 112, TH = 56; // polish19 larger diamonds: material reads, fewer grout lines
+  const TW = 112, TH = 56;
   const lights = [[104, 250, 330, 1.0], [884, 230, 330, 1.0], [512, 320, 430, 0.85],
                   [state.hero.x, state.hero.y, 330, 0.9]];
   for (let row = -1; row < 23; row++) for (let col = -1; col < 12; col++) {
@@ -108,7 +104,7 @@ export function drawRoom(ctx, state, time) {
   ctx.strokeStyle = 'rgba(255,179,64,' + (0.25 + state.bell * 0.06) + ')'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.ellipse(0, 0, 120 + state.bell * 9, 34 + state.bell * 2.6, 0, 0, 7); ctx.stroke();
   ctx.restore();
-  { // polish19 lathe-turned bronze disc saturating the centre floor (bright)
+  {
     const disc = ctx.createRadialGradient(512, 468, 20, 512, 468, 330);
     disc.addColorStop(0, 'rgba(246,208,138,0.5)'); disc.addColorStop(0.55, 'rgba(192,138,70,0.34)');
     disc.addColorStop(1, 'rgba(138,90,46,0)');
@@ -136,6 +132,11 @@ export function drawRoom(ctx, state, time) {
   ctx.closePath(); ctx.fill();
 
   drawWalls(ctx, time, B);
+  { // wall-base contact shadow: depth where wall meets floor
+    const bs = ctx.createLinearGradient(0, 138, 0, 196);
+    bs.addColorStop(0, 'rgba(12,6,10,0.42)'); bs.addColorStop(1, 'rgba(12,6,10,0)');
+    ctx.fillStyle = bs; ctx.fillRect(0, 138, 1024, 58);
+  }
   drawChoirBanners(ctx, state, time, B);
   drawArch(ctx, state);
   drawStatues(ctx, state, time);
@@ -146,6 +147,18 @@ export function drawRoom(ctx, state, time) {
   drawBiomeProps(ctx, state, time, B);
   drawBraziers(ctx, time);
   drawCastShadows(ctx, state);
+  { // lantern pool boundary: inside = shades exposed, outside = shadow
+    const lr = lightRadius(state);
+    ctx.save();
+    const pool = ctx.createRadialGradient(state.hero.x, state.hero.y, 30, state.hero.x, state.hero.y, lr);
+    pool.addColorStop(0, 'rgba(255,196,110,0.20)'); pool.addColorStop(0.85, 'rgba(255,176,92,0.07)');
+    pool.addColorStop(1, 'rgba(255,176,92,0)');
+    ctx.fillStyle = pool;
+    ctx.beginPath(); ctx.ellipse(state.hero.x, state.hero.y, lr, lr * 0.62, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,205,130,0.85)'; ctx.lineWidth = 3.5; ctx.setLineDash([14, 10]);
+    ctx.beginPath(); ctx.ellipse(state.hero.x, state.hero.y, lr, lr * 0.62, 0, 0, 7); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+  }
 }
 
 function drawCastShadows(ctx, state) {
@@ -261,7 +274,7 @@ function drawChoirBanners(ctx, state, time, B) {
     ctx.lineTo(bx + sway, 246); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,179,64,0.85)'; ctx.lineWidth = 2.5;
     ctx.strokeRect(bx + 5, 144, 36, 86);
-    drawBellIcon(ctx, bx + 23 + sway * 0.5, 188, 1.5, '#ffb340'); // polish19: glyph only, 7/9 text cut (bell plate carries it)
+    drawBellIcon(ctx, bx + 23 + sway * 0.5, 188, 1.5, '#ffb340');
     ctx.strokeStyle = 'rgba(85,97,63,0.6)'; ctx.lineWidth = 2; // patina hem
     ctx.beginPath(); ctx.moveTo(bx + sway, 238); ctx.lineTo(bx + 23 + sway, 222); ctx.lineTo(bx + 46 + sway, 238); ctx.stroke();
     ctx.restore();
@@ -531,7 +544,7 @@ export function drawDarkness(ctx, state, time) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, 1024, 640);
   ctx.arc(state.hero.x, state.hero.y - 10, lightR, 0, 7, true);
-  ctx.fillStyle = 'rgba(16,26,52,0.12)'; ctx.fill('evenodd'); // polish9: cool shade, room still reads
+  ctx.fillStyle = 'rgba(16,26,52,0.12)'; ctx.fill('evenodd');
   const grad = ctx.createRadialGradient(state.hero.x, state.hero.y - 10, 30, state.hero.x, state.hero.y - 10, lightR);
   grad.addColorStop(0, 'rgba(255,195,100,0.30)'); grad.addColorStop(0.55, 'rgba(255,165,70,0.12)');
   grad.addColorStop(1, 'rgba(255,140,50,0)');
