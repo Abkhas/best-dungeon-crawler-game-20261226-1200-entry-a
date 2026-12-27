@@ -19,7 +19,7 @@ export function drawRoom(ctx, state, time) {
   const B = room.biome;
   const rnd = seededRandom(room.rubbleSeed);
   ctx.fillStyle = B.wallDark; ctx.fillRect(0, 0, 1024, 640);
-  const TW = 104, TH = 52;
+  const TW = 112, TH = 56; // polish19 larger diamonds: material reads, fewer grout lines
   const lights = [[104, 250, 330, 1.0], [884, 230, 330, 1.0], [512, 320, 430, 0.85],
                   [state.hero.x, state.hero.y, 330, 0.9]];
   for (let row = -1; row < 23; row++) for (let col = -1; col < 12; col++) {
@@ -53,13 +53,13 @@ export function drawRoom(ctx, state, time) {
     if (warm > 0.03) { ctx.fillStyle = 'rgba(255,176,92,' + (warm * 0.30) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
     if (warm < 0.8) { ctx.fillStyle = 'rgba(70,130,150,' + ((0.8 - warm) * 0.18) + ')'; ctx.fillRect(cx - TW/2, cy - TH/2, TW, TH); }
     ctx.restore();
-    ctx.strokeStyle = 'rgba(96,78,58,0.85)'; ctx.lineWidth = 2.6; dia(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,52,20,0.9)'; ctx.lineWidth = 2.8; dia(); ctx.stroke(); // bronze grout
     ctx.strokeStyle = 'rgba(255,228,196,0.38)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx - TW / 2 + 3, cy); ctx.lineTo(cx, cy - TH / 2 + 2); ctx.lineTo(cx + TW / 2 - 3, cy); ctx.stroke();
     ctx.strokeStyle = 'rgba(10,5,4,0.55)';
     ctx.beginPath(); ctx.moveTo(cx - TW / 2 + 3, cy); ctx.lineTo(cx, cy + TH / 2 - 2); ctx.lineTo(cx + TW / 2 - 3, cy); ctx.stroke();
-    if (v > 0.55) {
-      ctx.strokeStyle = 'rgba(110,88,62,0.35)'; ctx.lineWidth = 2;
+    if (v > 0.55) { // lathe-turned bronze: concentric inlay + patina crevice
+      ctx.strokeStyle = 'rgba(146,90,32,0.5)'; ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(cx, cy - TH / 2 + 9); ctx.lineTo(cx + TW / 2 - 17, cy);
       ctx.lineTo(cx, cy + TH / 2 - 9); ctx.lineTo(cx - TW / 2 + 17, cy);
@@ -70,10 +70,13 @@ export function drawRoom(ctx, state, time) {
       ctx.lineTo(cx, cy + TH / 2 - 12); ctx.lineTo(cx - TW / 2 + 20, cy);
       ctx.closePath(); ctx.stroke();
     }
-    if (v > 0.93) { // teal diamond inlay, sparse
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
-      ctx.strokeStyle = 'rgba(120,220,205,0.6)'; ctx.lineWidth = 3; ctx.strokeRect(-10, -10, 20, 20);
-      ctx.fillStyle = 'rgba(255,205,110,0.75)'; ctx.fillRect(-3.5, -3.5, 7, 7); ctx.restore();
+    if (v > 0.93) { // bronze bell medallion stamped in the tile, sparse
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.strokeStyle = 'rgba(146,90,32,0.85)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 17, 9, 0, 0, 7); ctx.stroke();
+      ctx.strokeStyle = 'rgba(85,97,63,0.55)'; ctx.lineWidth = 2; // patina ring
+      ctx.beginPath(); ctx.ellipse(0, 0, 21, 11, 0, 0, 7); ctx.stroke();
+      drawBellIcon(ctx, 0, -1, 0.42, 'rgba(170,104,36,0.95)'); ctx.restore();
     } else if (v > 0.84) { // hairline crack
       ctx.strokeStyle = 'rgba(20,10,6,0.7)'; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(cx - 24, cy - 6); ctx.lineTo(cx - 3, cy + 3); ctx.lineTo(cx + 19, cy - 2);
@@ -105,6 +108,12 @@ export function drawRoom(ctx, state, time) {
   ctx.strokeStyle = 'rgba(255,179,64,' + (0.25 + state.bell * 0.06) + ')'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.ellipse(0, 0, 120 + state.bell * 9, 34 + state.bell * 2.6, 0, 0, 7); ctx.stroke();
   ctx.restore();
+  { // polish19 lathe-turned bronze disc saturating the centre floor (bright)
+    const disc = ctx.createRadialGradient(512, 468, 20, 512, 468, 330);
+    disc.addColorStop(0, 'rgba(246,208,138,0.5)'); disc.addColorStop(0.55, 'rgba(192,138,70,0.34)');
+    disc.addColorStop(1, 'rgba(138,90,46,0)');
+    ctx.fillStyle = disc; ctx.beginPath(); ctx.ellipse(512, 468, 340, 108, 0, 0, 7); ctx.fill();
+  }
   ctx.save(); ctx.translate(512, 468);
   for (let i = 0; i < 5; i++) {
     ctx.strokeStyle = 'rgba(154,102,32,' + (0.55 - i * 0.07) + ')';
@@ -181,6 +190,14 @@ function drawWalls(ctx, time, B) {
         st.addColorStop(0, 'rgba(14,18,26,0.4)'); st.addColorStop(1, 'rgba(14,18,26,0)');
         ctx.fillStyle = st; ctx.fillRect(sx2, y + 3, 7 + wrnd() * 8, 90);
       }
+      if (bv > 0.6) { // bronze rivet studs: bell-metal wall identity
+        for (const rx of [x + 14, x + 78]) {
+          ctx.fillStyle = '#c08a46'; ctx.strokeStyle = 'rgba(42,26,16,0.8)'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(rx, y + 17, 4.2, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,240,210,0.85)';
+          ctx.beginPath(); ctx.arc(rx - 1.4, y + 15.6, 1.5, 0, 7); ctx.fill();
+        }
+      }
       ctx.fillStyle = 'rgba(255,228,198,0.28)'; ctx.fillRect(x + 3, y + 3, 86, 3.5);
       ctx.fillStyle = 'rgba(8,4,4,0.5)'; ctx.fillRect(x + 3, y + 27.5, 86, 3.5);
       ctx.strokeStyle = 'rgba(10,6,5,0.85)'; ctx.lineWidth = 2.5; ctx.strokeRect(x + 3, y + 3, 86, 28);
@@ -244,10 +261,9 @@ function drawChoirBanners(ctx, state, time, B) {
     ctx.lineTo(bx + sway, 246); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,179,64,0.85)'; ctx.lineWidth = 2.5;
     ctx.strokeRect(bx + 5, 144, 36, 86);
-    drawBellIcon(ctx, bx + 23 + sway * 0.5, 178, 1.05, '#ffb340');
-    ctx.fillStyle = '#ffdf9e'; ctx.font = '900 13px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(state.bell + '/9', bx + 23 + sway * 0.6, 212);
+    drawBellIcon(ctx, bx + 23 + sway * 0.5, 188, 1.5, '#ffb340'); // polish19: glyph only, 7/9 text cut (bell plate carries it)
+    ctx.strokeStyle = 'rgba(85,97,63,0.6)'; ctx.lineWidth = 2; // patina hem
+    ctx.beginPath(); ctx.moveTo(bx + sway, 238); ctx.lineTo(bx + 23 + sway, 222); ctx.lineTo(bx + 46 + sway, 238); ctx.stroke();
     ctx.restore();
   }
 }

@@ -11,22 +11,22 @@ import { RELIC_COUNT } from './relic-table.js';
 const LAYOUT = [[0,1],[1,1],[2,1],[2,0],[3,0],[4,0],[4,1],[5,1],[5,2],[6,2],[7,2],[7,1],[8,1],[8,0]];
 
 export function drawMinimap(ctx, state, time) {
-  const x = 12, y = 10, w = 318, h = 146;
+  const x = 12, y = 10, w = 306, h = 126; // polish19 declutter: plate shrunk, playfield share up
   const cleared = (state.floor - 1) * ROOMS_PER_FLOOR + state.explored.size;
   ctx.save();
   const pg = ctx.createLinearGradient(x, y, x + w, y + h);
-  pg.addColorStop(0, 'rgba(10,16,36,0.97)'); pg.addColorStop(1, 'rgba(16,24,52,0.97)');
+  pg.addColorStop(0, 'rgba(34,20,12,0.97)'); pg.addColorStop(1, 'rgba(52,32,16,0.97)'); // bronze plate, not navy
   ctx.fillStyle = pg; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff'; ctx.font = '900 19px system-ui, sans-serif';
-  ctx.fillText('FLOOR ' + state.floor + '/' + FLOORS + ' · ' + cleared + '/' + TOTAL_ROOMS + ' ROOMS', x + 12, y + 19);
+  ctx.fillText('FLOOR ' + state.floor + '/' + FLOORS + ' · ' + cleared + '/' + TOTAL_ROOMS + ' ROOMS', x + 12, y + 17);
   ctx.fillStyle = '#ffdf9e'; ctx.font = '900 13px system-ui, sans-serif';
-  ctx.fillText(FLOOR_NAMES[state.floor - 1], x + 12, y + 40);
+  ctx.fillText(FLOOR_NAMES[state.floor - 1], x + 12, y + 36);
   ctx.fillStyle = '#b8f1e8'; ctx.textAlign = 'right';
-  ctx.fillText(RELIC_COUNT + ' RELICS', x + w - 12, y + 38);
+  ctx.fillText(RELIC_COUNT + ' RELICS', x + w - 12, y + 36);
   ctx.textAlign = 'left';
-  const gx = x + 14, gy = y + 48, cw = 33, ch = 19, rw = 26, rh = 15;
+  const gx = x + 14, gy = y + 44, cw = 31, ch = 16, rw = 25, rh = 13;
   const pos = i => [gx + LAYOUT[i][0] * cw, gy + LAYOUT[i][1] * ch];
   for (let i = 0; i < ROOMS_PER_FLOOR - 1; i++) {
     const [ax, ay] = pos(i), [bx, by] = pos(i + 1);
@@ -57,13 +57,13 @@ export function drawMinimap(ctx, state, time) {
       ctx.arc(rx + rw / 2 - 3.4, ry + rh / 2, 2.2, 0, 7); ctx.arc(rx + rw / 2 + 3.4, ry + rh / 2, 2.2, 0, 7); ctx.fill(); }
   }
   const nextRoom = state.rooms[state.roomIndex + 1];
-  ctx.textAlign = 'left'; ctx.font = '900 12.5px system-ui, sans-serif';
+  ctx.textAlign = 'left'; ctx.font = '900 12px system-ui, sans-serif'; // NEXT line fits plate
   ctx.fillStyle = '#ffb3f2';
   ctx.fillText(nextRoom
     ? 'NEXT: ' + nextRoom.monsterCount + ' FOES · ' + state.nextRelic.name + ' +1 RING / +' +
       (3 + state.floor) + ' SCRAPS'
     : 'STAIR EAST — descend to ' + (FLOOR_NAMES[state.floor] || 'ESCAPE'),
-    x + 12, y + h - 30);
+    x + 12, y + h - 27);
   const sy = y + h - 11, sw = (w - 24 - (FLOORS - 1) * 2) / FLOORS;
   for (let f = 1; f <= FLOORS; f++) {
     const sx = x + 12 + (f - 1) * (sw + 2);

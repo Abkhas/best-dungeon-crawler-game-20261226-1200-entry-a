@@ -17,7 +17,7 @@ export const BIOMES = [
  { id:'f8', tiles:['#d8c9a3', '#cbb98f', '#e4d4ae', '#bfae84'], wall:'#6a5a3a', wallDark:'#3e341e', accent:'#ffe9b0', banner:'#5c4a1e', prop:'crypt' },
  { id:'f9', tiles:['#b9c2d4', '#a8b3c6', '#c6cede', '#9aa7bc'], wall:'#3a4460', wallDark:'#202840', accent:'#dbe6ff', banner:'#2c3654', prop:'choir' },
  { id:'f10', tiles:['#c4e2e0', '#b0d4d2', '#d2eae8', '#a2c6c4'], wall:'#2e5a66', wallDark:'#183842', accent:'#b8fff4', banner:'#14505c', prop:'moth' },
- { id:'f11', tiles:['#e8dcbc', '#dfd0aa', '#efe3c4', '#d5c298'], wall:'#35406e', wallDark:'#1c2447', accent:'#ffb340', banner:'#6e2438', prop:'choir' },
+ { id:'f11', tiles:['#eecf96', '#e2ba76', '#f6ddaa', '#d6ab5e'], wall:'#5c3a54', wallDark:'#33202f', accent:'#ffb340', banner:'#7a2438', prop:'choir' }, // polish19 bronze bell-metal floor/wall, bright,
  { id:'f12', tiles:['#c9b8dc', '#b8a4cc', '#d6c8e6', '#ab97be'], wall:'#4a3060', wallDark:'#2a1a3e', accent:'#e3b3ff', banner:'#3c1e5c', prop:'moth' },
  { id:'f13', tiles:['#e3c298', '#d6b184', '#eccda6', '#c9a476'], wall:'#6e4a1e', wallDark:'#402a10', accent:'#ffd94d', banner:'#7a4c0e', prop:'choir' },
  { id:'f14', tiles:['#e0aa8a', '#d29c7c', '#eab696', '#c48e6e'], wall:'#5c2e3a', wallDark:'#331a24', accent:'#ff9a3c', banner:'#5c1e14', prop:'ember' },

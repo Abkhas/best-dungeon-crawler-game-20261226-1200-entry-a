@@ -9,9 +9,11 @@ import { FLOORS, TOTAL_ROOMS, FLOOR_NAMES, ROOMS_PER_FLOOR } from './floor-rooms
 import { RELIC_COUNT, SWING_REWRITES } from './relic-table.js';
 
 export function drawHealthPlate(ctx, state) {
-  const x = 806, y = 10, w = 206, h = 56, hero = state.hero;
+  const x = 806, y = 10, w = 206, hero = state.hero;
+  const debt = state.bellDebt || 0;
+  const h = debt > 0 ? 80 : 56; // polish19: DEBT merged into HP plate
   ctx.save();
-  ctx.fillStyle = 'rgba(8,12,28,0.92)';
+  ctx.fillStyle = 'rgba(34,20,12,0.95)'; // bronze plate
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ff5f7a'; ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = 3;
@@ -30,6 +32,10 @@ export function drawHealthPlate(ctx, state) {
     ctx.fillStyle = i < filled ? (hero.hp / hero.maxHp <= 0.25 ? '#ff5f4d' : '#7ee08a') : '#1c2947';
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
     roundRect(ctx, sx, y + 42, 20, 15, 4); ctx.fill(); ctx.stroke();
+  }
+  if (debt > 0) { // loss line inside the same plate, not a second pill
+    ctx.fillStyle = '#e3b3ff'; ctx.font = '900 13px system-ui, sans-serif';
+    ctx.fillText('DEBT ' + debt + ' \u00b7 ambush +30% HP', x + 12, y + 68); // fits plate; 'below' on map small
   }
   ctx.restore();
 }
@@ -78,11 +84,11 @@ const ICON_DRAW = {
 };
 
 export function drawHotbar(ctx, state) {
-  const slot = 54, gap = 6, n = 9;
+  const slot = 50, gap = 6, n = 9; // polish19 declutter
   const w = n * slot + (n - 1) * gap + 20, h = slot + 22;
   const x = (1024 - w) / 2, y = 640 - h - 40; // footer counts strip below
   ctx.save();
-  ctx.fillStyle = 'rgba(8,10,24,0.88)';
+  ctx.fillStyle = 'rgba(30,18,10,0.90)'; // bronze plate
   ctx.strokeStyle = 'rgba(255,223,158,0.5)'; ctx.lineWidth = 2;
   roundRect(ctx, x, y, w, h, 12); ctx.fill(); ctx.stroke();
   for (let i = 0; i < 4; i++) {
@@ -161,7 +167,7 @@ export function drawLedger(ctx, state) {
 export function drawScaleStrip(ctx) {
   const y = 608, h = 32;
   ctx.save();
-  ctx.fillStyle = 'rgba(5,8,20,0.97)';
+  ctx.fillStyle = 'rgba(26,15,8,0.97)'; // bronze footer
   ctx.fillRect(0, y, 1024, h);
   ctx.fillStyle = '#ffb340';
   ctx.fillRect(0, y, 1024, 3);

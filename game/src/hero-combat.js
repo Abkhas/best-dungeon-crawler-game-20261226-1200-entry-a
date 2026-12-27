@@ -69,7 +69,7 @@ export function drawHero(ctx, state, time) {
   const swingP = hero.swingT > 0 ? 1 - hero.swingT / 0.26 : 0;
   ctx.save();
   ctx.translate(hero.x, hero.y + bob);
-  ctx.scale(1.3, 1.3); // polish7: hero LARGE, never shrunk
+  ctx.scale(1.42, 1.42); // polish19: hero enlarged after declutter freed the frame
   ctx.fillStyle = 'rgba(0,0,0,0.66)'; // polish8 ground ellipse + long SE cast shadow
   ctx.beginPath(); ctx.ellipse(10, 57, 54, 14, 0.1, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(0,0,0,0.36)';

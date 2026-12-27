@@ -137,25 +137,25 @@ function poseShot(state, shot) {
     state.floor = 11; state.rooms = generateFloor(11, state.seed);
     state.roomIndex = 5; state.explored = new Set([0, 1, 2, 3, 4, 5]);
     state.bell = 7; state.scraps = 17; state.bellDebt = 2; state.tollCharge = 1;
-    state.hero.x = 452; state.hero.y = 440; state.hero.hp = 62; state.hero.swingT = 0.15;
+    state.hero.x = 446; state.hero.y = 428; state.hero.hp = 62; state.hero.swingT = 0.15; // polish19 spread for bigger hero
     state.hero.walkPhase = 2.1;
-    state.aim = { x: 648, y: 380 };
-    state.hero.aimAngle = Math.atan2(380 - 428, 648 - 436);
+    state.aim = { x: 672, y: 376 };
+    state.hero.aimAngle = Math.atan2(376 - 410, 672 - 446);
     state.inventory = ['scrap-magnet', 'lantern-oil', 'iron-heart', 'frost-bell'].map(relicById);
     state.nextRelic = relicById('frost-bell');
     state.monsters = [ // polish9 spread on light floor: clear space round each foe
-      M(2, 222, 466, 0.8, 0.82),     // Sump Brute west, SLAM telegraph charged
-      M(4, 648, 384, 0.4, 0.8),      // Hooded Umbra TOLL-FROZEN, the one arc target
-      M(3, 726, 512, 0.65, 0.3),     // Thorn Skitter south-east, magnet ring ON it
+      M(2, 205, 462, 0.8, 0.82),     // Sump Brute west, SLAM telegraph charged
+      M(4, 672, 380, 0.4, 0.8),      // Hooded Umbra TOLL-FROZEN, the one arc target
+      M(3, 798, 492, 0.65, 0.3),     // Thorn Skitter south-east, magnet ring ON it
     ];
-    state.pullFx = { x: 726, y: 512 }; // scrap coins stream skitter -> hero
+    state.pullFx = { x: 798, y: 492 }; // scrap coins stream skitter -> hero
     state.monsters[1].frozen = 0.9; state.monsters[1].flash = 0.3;
     state.monsters[2].slow = 0.8; state.monsters[2].flash = 0.3;
-    state.loot = [loot(348, 518, 'scrap', 5), loot(566, 514, 'heart')]; // loot on floor, clear of hotbar
+    state.loot = [loot(338, 522, 'scrap', 5), loot(584, 500, 'heart')]; // loot on floor, clear of hotbar
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 235, color: '#aee9ff', t: 0.17, dur: 0.26 };
     state.fx = [
-      { kind: 'star', x: 614, y: 378, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 648, y: 300, text: '28', crit: true, anchorY: 348, name: 'HOODED UMBRA · TOLL-FROZEN', nameX: 648, nameY: 466, t: 0.78, dur: 0.85 }, // crit anchored on foe, name below
+      { kind: 'star', x: 638, y: 372, t: 0.22, dur: 0.3 },
+      { kind: 'dmg', x: 672, y: 290, text: '28', crit: true, anchorY: 336, t: 0.78, dur: 0.85 }, // crit clear above foe; foe name moved to gear small (polish19 declutter)
     ];
   } else if (shot === 'explore') {
     state.floor = 11; state.rooms = generateFloor(11, state.seed);
@@ -189,7 +189,7 @@ function poseShot(state, shot) {
     state.swingFx = { shape: 'cone', angle: state.hero.aimAngle, arc: 1.15, reach: 190, color: '#aee9ff', t: 0.15, dur: 0.26 };
     state.fx = [
       { kind: 'star', x: 212, y: 372, t: 0.22, dur: 0.3 },
-      { kind: 'dmg', x: 212, y: 296, text: '28', crit: true, t: 0.7, dur: 0.85 },
+      { kind: 'dmg', x: 212, y: 296, text: '28', crit: true, anchorY: 340, name: 'SUMP BRUTE · TOLL-FROZEN', nameX: 212, nameY: 468, t: 0.7, dur: 0.85 },
     ];
   } else if (shot === 'warden') {
     state.floor = 21; state.rooms = generateFloor(21, state.seed);
@@ -359,10 +359,10 @@ function draw() {
   drawTelegraph(ctx, state);
   drawLootLabels(ctx, state, time);
   const nextRoom = state.rooms[state.roomIndex + 1];
-  if (!state.warden) drawDoorTag(ctx, 812, 158, priceLoudDoor(state.nextRelic),
+  if (!state.warden) drawDoorTag(ctx, 936, 258, priceLoudDoor(state.nextRelic), // medallion on loud arch
     Math.hypot(state.hero.x - 936, state.hero.y - 374) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
-  drawDoorTag(ctx, 14, 164, priceQuietDoor(state.floor),
+  drawDoorTag(ctx, 88, 410, priceQuietDoor(state.floor), // medallion on quiet arch
     Math.hypot(state.hero.x - 88, state.hero.y - 513) < 170,
     nextRoom ? nextRoom.monsterCount : 0);
   drawMinimap(ctx, state, time);

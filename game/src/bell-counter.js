@@ -22,23 +22,23 @@ export function ringBell(state, why) {
 }
 
 export function drawBellCounter(ctx, state) {
-  const x = 344, y = 10, w = 336, h = 68;
+  const x = 362, y = 10, w = 300, h = 62; // polish19 declutter
   ctx.save();
-  ctx.fillStyle = 'rgba(8,12,28,0.97)';
+  ctx.fillStyle = 'rgba(34,20,12,0.97)'; // bronze plate
   ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 3;
   roundRect(ctx, x, y, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffdf9e';
-  ctx.font = '900 40px system-ui, sans-serif';
+  ctx.font = '900 38px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('BELL ' + state.bell + '/9', x + 16, y + 24);
+  ctx.fillText('BELL ' + state.bell + '/9', x + 16, y + 22);
   ctx.fillStyle = state.bell >= 9 ? '#ffb340' : '#ffdf9e';
-  ctx.font = '900 ' + (state.tollCharge > 0 ? 15 : 19) + 'px system-ui, sans-serif';
+  ctx.font = '900 ' + (state.tollCharge > 0 ? 13 : 16) + 'px system-ui, sans-serif'; // fits clear of pips
   const left = 9 - state.bell;
   ctx.fillText(state.bell >= 9 ? 'WARDEN AWAKE!' : left + (left === 1 ? ' RING' : ' RINGS') +
-    (state.tollCharge > 0 ? ' TO WAKE HIM · TOLL +' + 6 * state.tollCharge : ' TO WAKE THE WARDEN'), x + 18, y + 52);
+    (state.tollCharge > 0 ? ' TO WAKE HIM \u00b7 TOLL+' + 6 * state.tollCharge : ' TO WAKE THE WARDEN'), x + 18, y + 48);
   for (let i = 0; i < 9; i++) {
-    const px = x + w - 56 + (i % 3) * 24;
-    const py = y + 16 + Math.floor(i / 3) * 21;
+    const px = x + w - 52 + (i % 3) * 22;
+    const py = y + 14 + Math.floor(i / 3) * 19;
     ctx.beginPath();
     ctx.moveTo(px, py - 11); ctx.lineTo(px + 9, py + 7); ctx.lineTo(px - 9, py + 7);
     ctx.closePath();
@@ -64,15 +64,6 @@ export function roundRect(ctx, x, y, w, h, r) {
 }
 
 export function drawBellDebt(ctx, state) {
-  const debt = state.bellDebt || 0;
-  if (debt <= 0) return;
-  const x = 784, y = 76, w = 228, h = 40;
-  ctx.save();
-  ctx.fillStyle = 'rgba(10,10,26,0.92)';
-  ctx.strokeStyle = 'rgba(227,140,255,0.85)'; ctx.lineWidth = 2.5;
-  roundRect(ctx, x, y, w, h, 12); ctx.fill(); ctx.stroke();
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffffff'; ctx.font = '900 14px system-ui, sans-serif';
-  ctx.fillText('DEBT ' + debt + ' below: ambush +30% HP', x + 12, y + 21);
-  ctx.restore();
+  // polish19 declutter: DEBT line merged into the HP plate (one status
+  // block); full ambush text stays on the map small. No separate pill.
 }

@@ -143,7 +143,7 @@ export function drawAimReticle(ctx, state) {
   ctx.strokeStyle = 'rgba(110,225,255,0.95)'; ctx.lineWidth = 3.5;
   ctx.beginPath(); ctx.moveTo(h.x + 34, h.y - 18); ctx.lineTo(x, y); ctx.stroke();
   ctx.setLineDash([]);
-  const r = 46, c = 18; // corner brackets, dark under-stroke
+  const r = 34, c = 14; // polish19 smaller brackets, less pile on the foe
   for (const [lw, col] of [[9, 'rgba(6,30,44,0.9)'], [5, '#39d5f2']]) {
     ctx.strokeStyle = col; ctx.lineWidth = lw;
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
@@ -161,13 +161,10 @@ export function drawPlayerMarker(ctx, state, time) {
   const h = state.hero;
   ctx.save();
   ctx.strokeStyle = 'rgba(6,30,44,0.9)'; ctx.lineWidth = 11;
-  ctx.beginPath(); ctx.ellipse(h.x, h.y + 68, 64, 19, 0, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(h.x, h.y + 74, 70, 21, 0, 0, 7); ctx.stroke();
   ctx.strokeStyle = '#39d5f2'; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.ellipse(h.x, h.y + 68, 64, 19, 0, 0, 7); ctx.stroke();
-  const cy = h.y - 110 + Math.sin(time * 4) * 4;
-  ctx.fillStyle = '#39d5f2'; ctx.strokeStyle = 'rgba(6,30,44,0.95)'; ctx.lineWidth = 3.5;
-  ctx.beginPath(); ctx.moveTo(h.x - 17, cy - 13); ctx.lineTo(h.x + 17, cy - 13);
-  ctx.lineTo(h.x, cy + 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(h.x, h.y + 74, 70, 21, 0, 0, 7); ctx.stroke();
+  // polish19: player chevron cut (clutter); cyan ground ring alone marks the hero
   ctx.restore();
 }
 
@@ -188,13 +185,13 @@ export function drawTelegraph(ctx, state) {
   ctx.fillStyle = '#ffffff'; ctx.font = '900 17px system-ui, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(secs.toFixed(1), m.x, m.y - m.kind.r - 33);
-  const label = verb + ' -' + m.kind.dmg + ' · SHIFT dodge > +1 TOLL / take it > DEBT+1';
-  ctx.font = '900 14px system-ui, sans-serif';
+  const label = verb + ' -' + m.kind.dmg + ' · SHIFT dodge \u2192 +1 TOLL'; // polish19 short chip; take-it DEBT priced on HP plate + map small
+  ctx.font = '900 16px system-ui, sans-serif';
   const w = ctx.measureText(label).width + 26;
-  const x = Math.max(10, Math.min(1014 - w, m.x - w / 2)), y = m.y - m.kind.r - 98; // chip above timer ring
+  const x = 14, y = 146; // polish19: chip in the open band under the minimap, off the monsters
   ctx.fillStyle = 'rgba(28,8,10,0.94)'; ctx.strokeStyle = '#ff5f4d'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.roundRect(x, y, w, 32, 9); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffd9d2'; ctx.fillText(label, x + w / 2, y + 17);
+  ctx.beginPath(); ctx.roundRect(x, y, w, 34, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd9d2'; ctx.fillText(label, x + w / 2, y + 18);
   ctx.restore();
 }
 
